@@ -25,6 +25,7 @@ Die App läuft später unter: **https://danielloos36.github.io/bsg-orga/**
 3. Die Meldung „Success. No rows returned“ heißt, dass es geklappt hat.
 4. Danach genauso mit **New query** die Updates in Reihenfolge ausführen:
    - [`supabase/update-2-anhaenge-diskussion.sql`](supabase/update-2-anhaenge-diskussion.sql): Anhänge, Diskussion bei Terminen, @-Erwähnungen, Checklisten
+   - [`supabase/update-3-material.sql`](supabase/update-3-material.sql): Bereich „Material“ mit Ordnern und Papierkorb
 
 > **Updates bei einer bestehenden Installation:** Kommt eine neue `update-…sql`-Datei dazu, nur diese eine Datei einmal im SQL Editor ausführen. Die bestehenden Daten bleiben erhalten.
 
@@ -78,6 +79,7 @@ Auf dem Handy: Link öffnen, dann **„Zum Home-Bildschirm“** (iPhone: Teilen-
 | **Anhänge** | Fotos und PDFs an Aufgaben, Terminen und Notizen. Fotos werden vor dem Hochladen automatisch verkleinert. Nur für eingeloggte Mitglieder sichtbar |
 | **Songs** | Songliste mit Status (Idee / In Arbeit / Spielbereit), Tonart, BPM, Dauer, Link und Notizen |
 | **Setlists** | Aus Songs zusammenstellen, Reihenfolge ändern, Gesamtdauer, mit einem Gig verknüpfen, Druckansicht |
+| **Material** | Alle Band-Dateien in Ordnern: Songs, Demos, Pressefotos, Logos & Artwork, Rider & Technik, Verträge & Dokumente. Eigene Unterordner, alle Dateitypen, Fotos in Originalqualität, Audio direkt abspielen, Suche über alles, Herunterladen. Gelöschtes liegt 30 Tage im Papierkorb |
 | **Notizen** | Pinnwand für Kontakte, Technik, Links (Drive, Dropbox …), mit Kategorien und Anheften |
 | **Benachrichtigungen** | Glocke oben rechts, wenn dir jemand eine Aufgabe zuteilt, dich erwähnt, kommentiert, deine Aufgabe erledigt oder einen neuen Termin anlegt |
 
@@ -127,5 +129,8 @@ supabase/update-*.sql  Spätere Erweiterungen der Datenbank (in Reihenfolge ausf
 
 - **Pausiertes Projekt:** Supabase pausiert Gratis-Projekte nach etwa 7 Tagen ohne jede Nutzung. Die App zeigt dann Ladefehler. Lösung: im Supabase-Dashboard auf **Restore project** klicken. Wird die App regelmäßig genutzt, passiert das nicht.
 - **Passwort vergessen:** Den Link aus der E-Mail auf **demselben Gerät** öffnen, auf dem er angefordert wurde.
+- **Große Dateien (Material):** Im Gratis-Tarif darf eine Datei max. 50 MB groß sein. Mit dem Pro-Tarif lässt sich das unter **Storage → Settings → Upload file size limit** hochsetzen (z.B. auf 1 GB für WAVs und Videos).
+- **Kein Backup der Dateien:** Supabase sichert Dateien nicht automatisch. Was im Papierkorb endgültig gelöscht wird, ist weg. Wichtige Originale zusätzlich woanders aufbewahren.
+- **Band-Links:** Website, Shop und Instagram stehen in [`src/lib/links.js`](src/lib/links.js). Sobald der Shop online ist, dort die Adresse eintragen.
 - **Speicherplatz:** Der Gratis-Tarif hat 1 GB für Anhänge, eine Datei darf max. 50 MB groß sein. Wie viel belegt ist, steht in Supabase unter **Storage**.
 - **E-Mail-Limit:** Supabase verschickt im Gratis-Tarif nur wenige Mails pro Stunde (Bestätigung, Passwort-Reset). Für eine Band reicht das. Wenn alle sich gleichzeitig registrieren, kann es kurz haken.

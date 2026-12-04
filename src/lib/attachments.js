@@ -28,7 +28,11 @@ export async function compressImage(file, maxEdge = 2000, quality = 0.82) {
     const canvas = document.createElement('canvas')
     canvas.width = Math.round(bmp.width * scale)
     canvas.height = Math.round(bmp.height * scale)
-    canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height)
+    const ctx = canvas.getContext('2d')
+    // JPEG kennt keine Transparenz: weißer statt schwarzer Hintergrund (z.B. bei Logos)
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height)
     bmp.close?.()
     const blob = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', quality))
     if (!blob || blob.size >= file.size) return file

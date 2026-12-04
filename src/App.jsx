@@ -13,6 +13,7 @@ import EventDetail from './pages/EventDetail'
 import Songs from './pages/Songs'
 import SetlistDetail from './pages/SetlistDetail'
 import Notes from './pages/Notes'
+import Material from './pages/Material'
 import Profile from './pages/Profile'
 
 export default function App() {
@@ -43,6 +44,8 @@ function Gate() {
         <Route path="/songs" element={<Songs />} />
         <Route path="/setlists/:id" element={<SetlistDetail />} />
         <Route path="/notizen" element={<Notes />} />
+        <Route path="/material" element={<Material />} />
+        <Route path="/material/:folderId" element={<Material />} />
         <Route path="/profil" element={<Profile />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
