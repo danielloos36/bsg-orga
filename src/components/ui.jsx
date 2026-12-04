@@ -5,7 +5,7 @@ import { X } from './Icons'
 const AVATAR_COLORS = [
   ['#dd9dbe', '#090c06'], // Pink
   ['#bbd8fa', '#090c06'], // Blue
-  ['#faf2bd', '#090c06'], // Creme
+  ['#090c06', '#faf2bd'], // Schwarz
   ['#67002d', '#faf2bd'], // Bordeaux
   ['#a8e0a0', '#090c06'],
 ]

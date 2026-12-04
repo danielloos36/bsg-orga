@@ -17,8 +17,8 @@ export default defineConfig({
         short_name: 'BSG',
         description: 'Aufgaben, Termine, Songs und Notizen für BSG',
         lang: 'de',
-        theme_color: '#090c06',
-        background_color: '#090c06',
+        theme_color: '#fbf7e6',
+        background_color: '#fbf7e6',
         display: 'standalone',
         icons: [
           { src: 'pwa-64x64.png', sizes: '64x64', type: 'image/png' },

@@ -283,5 +283,10 @@ create policy "notifications_update_own" on public.notifications for update to a
 create policy "notifications_delete_own" on public.notifications for delete to authenticated
   using (user_id = auth.uid());
 
+-- Tabellen für eingeloggte Mitglieder freigeben (neuere Supabase-Projekte machen das
+-- nicht mehr automatisch). Was genau erlaubt ist, regeln die Policies oben.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+
 -- Live-Updates für die Benachrichtigungs-Glocke
 alter publication supabase_realtime add table public.notifications;
