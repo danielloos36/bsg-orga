@@ -23,6 +23,10 @@ Die App läuft später unter: **https://danielloos36.github.io/bsg-orga/**
 1. Im Supabase-Projekt links **SQL Editor** und dann **New query** öffnen.
 2. Den kompletten Inhalt von [`supabase/schema.sql`](supabase/schema.sql) hineinkopieren und auf **Run** klicken.
 3. Die Meldung „Success. No rows returned“ heißt, dass es geklappt hat.
+4. Danach genauso mit **New query** die Updates in Reihenfolge ausführen:
+   - [`supabase/update-2-anhaenge-diskussion.sql`](supabase/update-2-anhaenge-diskussion.sql): Anhänge, Diskussion bei Terminen, @-Erwähnungen, Checklisten
+
+> **Updates bei einer bestehenden Installation:** Kommt eine neue `update-…sql`-Datei dazu, nur diese eine Datei einmal im SQL Editor ausführen. Die bestehenden Daten bleiben erhalten.
 
 ### 3. Login-Einstellungen
 
@@ -68,12 +72,14 @@ Auf dem Handy: Link öffnen, dann **„Zum Home-Bildschirm“** (iPhone: Teilen-
 | Bereich | Was geht |
 |---|---|
 | **Start** (dein Bereich) | Deine offenen Aufgaben, nächste Termine, fehlende Zu-/Absagen, von dir verteilte Aufgaben |
-| **Aufgaben** | Liste mit Status (Offen / In Arbeit / Erledigt), zuständiger Person, Fälligkeit, Kommentaren. Filter nach Person und Status |
-| **Termine** | Proben, Gigs, Deadlines und Sonstiges als Liste oder Monatsansicht. Zusage / Vielleicht / Absage pro Mitglied |
+| **Aufgaben** | Liste mit Status (Offen / In Arbeit / Erledigt), zuständiger Person, Fälligkeit, Kommentaren und Anhängen. Filter nach Person und Status. Optional einem Termin zugeordnet |
+| **Termine** | Proben, Gigs, Deadlines und Sonstiges als Liste oder Monatsansicht. Zusage / Vielleicht / Absage pro Mitglied. Pro Termin: „Wer macht was?“ (Aufgaben), Anhänge und eine Diskussion |
+| **Diskussion & Kommentare** | `@Name` erwähnt jemanden (die Person bekommt eine Benachrichtigung). Mit **Liste** entsteht eine Checkliste (`- [ ] Punkt`), die alle abhaken können. Aus einem Kommentar lässt sich direkt eine Aufgabe machen |
+| **Anhänge** | Fotos und PDFs an Aufgaben, Terminen und Notizen. Fotos werden vor dem Hochladen automatisch verkleinert. Nur für eingeloggte Mitglieder sichtbar |
 | **Songs** | Songliste mit Status (Idee / In Arbeit / Spielbereit), Tonart, BPM, Dauer, Link und Notizen |
 | **Setlists** | Aus Songs zusammenstellen, Reihenfolge ändern, Gesamtdauer, mit einem Gig verknüpfen, Druckansicht |
 | **Notizen** | Pinnwand für Kontakte, Technik, Links (Drive, Dropbox …), mit Kategorien und Anheften |
-| **Benachrichtigungen** | Glocke oben rechts, wenn dir jemand eine Aufgabe zuteilt, kommentiert, deine Aufgabe erledigt oder einen neuen Termin anlegt |
+| **Benachrichtigungen** | Glocke oben rechts, wenn dir jemand eine Aufgabe zuteilt, dich erwähnt, kommentiert, deine Aufgabe erledigt oder einen neuen Termin anlegt |
 
 Alle Mitglieder sind gleichberechtigt: Jeder darf alles anlegen, ändern und löschen. Ausnahmen: Zu-/Absagen setzt jeder nur für sich selbst, und Kommentare kann nur die Person löschen, die sie geschrieben hat.
 
@@ -111,6 +117,7 @@ src/
   pages/            Die einzelnen Seiten
   styles.css        Komplettes Styling
 supabase/schema.sql Datenbank-Tabellen, Zugriffsregeln, Benachrichtigungs-Trigger
+supabase/update-*.sql  Spätere Erweiterungen der Datenbank (in Reihenfolge ausführen)
 .github/workflows/  Automatisches Deployment auf GitHub Pages
 ```
 
@@ -120,4 +127,5 @@ supabase/schema.sql Datenbank-Tabellen, Zugriffsregeln, Benachrichtigungs-Trigge
 
 - **Pausiertes Projekt:** Supabase pausiert Gratis-Projekte nach etwa 7 Tagen ohne jede Nutzung. Die App zeigt dann Ladefehler. Lösung: im Supabase-Dashboard auf **Restore project** klicken. Wird die App regelmäßig genutzt, passiert das nicht.
 - **Passwort vergessen:** Den Link aus der E-Mail auf **demselben Gerät** öffnen, auf dem er angefordert wurde.
+- **Speicherplatz:** Der Gratis-Tarif hat 1 GB für Anhänge, eine Datei darf max. 50 MB groß sein. Wie viel belegt ist, steht in Supabase unter **Storage**.
 - **E-Mail-Limit:** Supabase verschickt im Gratis-Tarif nur wenige Mails pro Stunde (Bestätigung, Passwort-Reset). Für eine Band reicht das. Wenn alle sich gleichzeitig registrieren, kann es kurz haken.

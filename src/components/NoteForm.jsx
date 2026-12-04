@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { supabase, save } from '../lib/supabase'
 import { NOTE_CATEGORIES } from '../lib/format'
 import { Field, Modal } from './ui'
+import Attachments from './Attachments'
+import { removeFilesOf } from '../lib/attachments'
 
 export default function NoteForm({ note, onClose, onSaved }) {
   const [busy, setBusy] = useState(false)
@@ -31,6 +33,7 @@ export default function NoteForm({ note, onClose, onSaved }) {
 
   async function remove() {
     if (!confirm(`„${note.title}“ wirklich löschen?`)) return
+    await removeFilesOf('note', note.id)
     if (await save(supabase.from('notes').delete().eq('id', note.id))) {
       onSaved?.(null)
       onClose()
@@ -61,6 +64,9 @@ export default function NoteForm({ note, onClose, onSaved }) {
           <input type="checkbox" checked={form.pinned} onChange={(e) => setForm((f) => ({ ...f, pinned: e.target.checked }))} />
           Oben anheften
         </label>
+        {note
+          ? <Attachments kind="note" parentId={note.id} bare />
+          : <p className="muted small">Fotos und PDFs kannst du nach dem Speichern anhängen.</p>}
         <div className="form-actions">
           {note && <button type="button" className="btn btn-danger-ghost mr-auto" onClick={remove}>Löschen</button>}
           <button type="button" className="btn btn-ghost" onClick={onClose}>Abbrechen</button>

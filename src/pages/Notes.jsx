@@ -5,7 +5,7 @@ import { useQuery } from '../lib/hooks'
 import { NOTE_CATEGORIES, fmtDate } from '../lib/format'
 import NoteForm from '../components/NoteForm'
 import { Empty, ErrorBox, Linkify, Loading, PageHeader } from '../components/ui'
-import { Link as LinkIcon, Pin, Plus, Search } from '../components/Icons'
+import { Link as LinkIcon, Paperclip, Pin, Plus, Search } from '../components/Icons'
 
 export default function Notes() {
   const { memberName } = useAuth()
@@ -14,7 +14,7 @@ export default function Notes() {
   const [editing, setEditing] = useState(null)
 
   const { data: notes, error, reload } = useQuery(async () =>
-    unwrap(await supabase.from('notes').select('*')
+    unwrap(await supabase.from('notes').select('*, attachments(count)')
       .order('pinned', { ascending: false }).order('updated_at', { ascending: false })))
 
   const needle = q.trim().toLowerCase()
@@ -57,13 +57,16 @@ export default function Notes() {
                     <LinkIcon width={16} height={16} /> {n.url.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40)}
                   </a>
                 )}
-                <div className="note-foot muted small">{memberName(n.created_by)} · {fmtDate(n.updated_at)}</div>
+                <div className="note-foot muted small">
+                  {memberName(n.created_by)} · {fmtDate(n.updated_at)}
+                  {n.attachments?.[0]?.count > 0 && <span className="inline-icon"><Paperclip width={14} height={14} /> {n.attachments[0].count}</span>}
+                </div>
               </article>
             ))}
           </div>
         ))}
 
-      {editing && <NoteForm note={editing === 'new' ? null : editing} onClose={() => setEditing(null)} onSaved={reload} />}
+      {editing && <NoteForm note={editing === 'new' ? null : editing} onClose={() => { setEditing(null); reload() }} onSaved={reload} />}
     </div>
   )
 }

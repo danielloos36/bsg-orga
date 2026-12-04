@@ -5,6 +5,12 @@ import { useAuth } from '../lib/auth'
 import { useQuery } from '../lib/hooks'
 import { EVENT_TYPES, RSVP, eventTime, fmtDate } from '../lib/format'
 import EventForm from '../components/EventForm'
+import TaskForm from '../components/TaskForm'
+import TaskItem from '../components/TaskItem'
+import Attachments from '../components/Attachments'
+import CommentThread from '../components/CommentThread'
+import { findMentions } from '../components/RichText'
+import { removeFilesOf } from '../lib/attachments'
 import { Avatar, ErrorBox, Linkify, Loading } from '../components/ui'
 import { Back, Clock, Edit, MapPin, Music, Plus, Trash } from '../components/Icons'
 
@@ -13,11 +19,18 @@ export default function EventDetail() {
   const navigate = useNavigate()
   const { userId, members, memberName } = useAuth()
   const [editing, setEditing] = useState(false)
+  const [taskDraft, setTaskDraft] = useState(null) // Vorbelegung für neue Aufgabe oder null
 
-  const { data: event, error, reload, setData } = useQuery(async () =>
-    unwrap(await supabase.from('events')
-      .select('*, event_responses(user_id, status), setlists(id, name)')
-      .eq('id', id).maybeSingle()) ?? false, [id])
+  const { data: event, error, reload, setData } = useQuery(async () => {
+    const [ev, tasks] = await Promise.all([
+      supabase.from('events')
+        .select('*, event_responses(user_id, status), setlists(id, name), event_comments(*)')
+        .eq('id', id).maybeSingle(),
+      supabase.from('tasks').select('*, task_comments(count)').eq('event_id', id).order('created_at'),
+    ])
+    const data = unwrap(ev)
+    return data ? { ...data, tasks: unwrap(tasks) } : false
+  }, [id])
 
   if (error) return <ErrorBox error={error} />
   if (event === null) return <Loading />
@@ -40,6 +53,7 @@ export default function EventDetail() {
 
   async function remove() {
     if (!confirm(`„${event.title}“ wirklich löschen?`)) return
+    await removeFilesOf('event', id)
     if (await save(supabase.from('events').delete().eq('id', id))) navigate('/termine')
   }
 
@@ -47,6 +61,16 @@ export default function EventDetail() {
     const res = await save(supabase.from('setlists').insert({ name: `Setlist ${event.title}`, event_id: id }).select().single())
     if (res) navigate(`/setlists/${res.id}`)
   }
+
+  /** Aus einem Kommentar eine Aufgabe machen: erste Zeile als Titel, erste Erwähnung als zuständig */
+  function taskFromComment(c) {
+    const first = c.body.split('\n').find((l) => l.trim()) ?? ''
+    const title = first.replace(/^\s*[-*] (\[[ xX]\] )?/, '').replace(/@\S+\s?/g, '').trim().slice(0, 120)
+    setTaskDraft({ event_id: id, title, description: c.body, assignee_id: findMentions(c.body, members)[0] ?? '' })
+  }
+
+  const openTasks = event.tasks.filter((t) => t.status !== 'done').length
+  const updateTask = (t) => setData((e) => ({ ...e, tasks: e.tasks.map((x) => (x.id === t.id ? t : x)) }))
 
   return (
     <div className="stack">
@@ -116,9 +140,28 @@ export default function EventDetail() {
         </section>
       )}
 
+      <section className="card">
+        <div className="section-head">
+          <h2 className="section-title">Wer macht was? {event.tasks.length > 0 && <span className="muted">({openTasks} offen)</span>}</h2>
+          <button className="btn btn-small" onClick={() => setTaskDraft({ event_id: id })}><Plus width={16} height={16} /> Aufgabe</button>
+        </div>
+        {event.tasks.length === 0
+          ? <p className="muted small">Noch nichts verteilt. Leg Aufgaben an, z.B. „Merch mitbringen“ oder „Gästeliste schicken“.</p>
+          : <div className="list">{event.tasks.map((t) => <TaskItem key={t.id} task={t} onChange={updateTask} />)}</div>}
+      </section>
+
+      <Attachments kind="event" parentId={id} />
+
+      <section>
+        <h2 className="section-title">Diskussion {event.event_comments.length > 0 && <span className="muted">({event.event_comments.length})</span>}</h2>
+        <CommentThread table="event_comments" column="event_id" parentId={id} comments={event.event_comments} reload={reload}
+          onMakeTask={taskFromComment} placeholder="Frage, Absprache, Idee… (@ für Erwähnung)" />
+      </section>
+
       <p className="muted small center">Angelegt von {memberName(event.created_by)}</p>
 
       {editing && <EventForm event={event} onClose={() => setEditing(false)} onSaved={reload} />}
+      {taskDraft && <TaskForm defaults={taskDraft} onClose={() => setTaskDraft(null)} onSaved={reload} />}
     </div>
   )
 }

@@ -3,27 +3,28 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase, save, unwrap } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useQuery } from '../lib/hooks'
-import { TASK_STATUS, dueInfo, fmtAgo, fmtDate } from '../lib/format'
+import { TASK_STATUS, dueInfo, fmtDate } from '../lib/format'
 import TaskForm from '../components/TaskForm'
-import { Avatar, ErrorBox, Linkify, Loading, Segmented } from '../components/ui'
-import { Back, Edit, Trash } from '../components/Icons'
+import { ErrorBox, Linkify, Loading, Segmented } from '../components/ui'
+import Attachments from '../components/Attachments'
+import CommentThread from '../components/CommentThread'
+import { removeFilesOf } from '../lib/attachments'
+import { Back, Calendar, Edit, Trash } from '../components/Icons'
 
 export default function TaskDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { userId, members, memberName } = useAuth()
   const [editing, setEditing] = useState(false)
-  const [comment, setComment] = useState('')
-  const [sending, setSending] = useState(false)
 
   const { data: task, error, reload, setData } = useQuery(async () =>
-    unwrap(await supabase.from('tasks').select('*, task_comments(*)').eq('id', id).maybeSingle()) ?? false, [id])
+    unwrap(await supabase.from('tasks').select('*, task_comments(*), events(id, title, starts_at)').eq('id', id).maybeSingle()) ?? false, [id])
 
   if (error) return <ErrorBox error={error} />
   if (task === null) return <Loading />
   if (!task) return <div className="empty">Diese Aufgabe gibt es nicht (mehr). <Link to="/aufgaben">Zur Übersicht</Link></div>
 
-  const comments = [...task.task_comments].sort((a, b) => a.created_at.localeCompare(b.created_at))
+  const comments = task.task_comments
 
   async function patch(changes) {
     setData((t) => ({ ...t, ...changes }))
@@ -32,24 +33,8 @@ export default function TaskDetail() {
 
   async function remove() {
     if (!confirm(`„${task.title}“ wirklich löschen?`)) return
+    await removeFilesOf('task', id)
     if (await save(supabase.from('tasks').delete().eq('id', id))) navigate('/aufgaben')
-  }
-
-  async function sendComment(e) {
-    e.preventDefault()
-    if (!comment.trim()) return
-    setSending(true)
-    const ok = await save(supabase.from('task_comments').insert({ task_id: id, body: comment.trim() }))
-    setSending(false)
-    if (ok) {
-      setComment('')
-      reload()
-    }
-  }
-
-  async function deleteComment(c) {
-    if (!confirm('Kommentar löschen?')) return
-    if (await save(supabase.from('task_comments').delete().eq('id', c.id))) reload()
   }
 
   const due = task.due_date && task.status !== 'done' ? dueInfo(task.due_date) : null
@@ -82,6 +67,12 @@ export default function TaskDetail() {
               ? <span className={'due ' + (due?.tone ?? '')}>{due ? due.label : fmtDate(task.due_date)}</span>
               : <span className="muted">kein Datum</span>}
           </dd>
+          {task.events && (
+            <>
+              <dt>Termin</dt>
+              <dd><Link to={`/termine/${task.events.id}`} className="inline-icon"><Calendar width={16} height={16} /> {task.events.title} · {fmtDate(task.events.starts_at)}</Link></dd>
+            </>
+          )}
           <dt>Erstellt</dt>
           <dd className="muted">von {memberName(task.created_by)} · {fmtDate(task.created_at)}</dd>
         </dl>
@@ -89,30 +80,12 @@ export default function TaskDetail() {
         {task.description && <div className="description"><Linkify text={task.description} /></div>}
       </section>
 
+      <Attachments kind="task" parentId={id} />
+
       <section>
         <h2 className="section-title">Kommentare {comments.length > 0 && <span className="muted">({comments.length})</span>}</h2>
-        <div className="comments">
-          {comments.map((c) => (
-            <div key={c.id} className="comment">
-              <Avatar id={c.author_id} name={memberName(c.author_id)} size={30} />
-              <div className="comment-body">
-                <div className="comment-head">
-                  <strong>{memberName(c.author_id)}</strong>
-                  <span className="muted small">{fmtAgo(c.created_at)}</span>
-                  {c.author_id === userId && (
-                    <button className="icon-btn tiny" onClick={() => deleteComment(c)} aria-label="Kommentar löschen"><Trash width={14} height={14} /></button>
-                  )}
-                </div>
-                <Linkify text={c.body} />
-              </div>
-            </div>
-          ))}
-        </div>
-        <form onSubmit={sendComment} className="comment-form">
-          <textarea value={comment} onChange={(e) => setComment(e.target.value)} rows={2} placeholder="Kommentar schreiben…"
-            onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) sendComment(e) }} />
-          <button className="btn btn-primary" disabled={sending || !comment.trim()}>Senden</button>
-        </form>
+        <CommentThread table="task_comments" column="task_id" parentId={id} comments={comments} reload={reload}
+          placeholder="Kommentar schreiben… (@ für Erwähnung)" />
       </section>
 
       {editing && <TaskForm task={task} onClose={() => setEditing(false)} onSaved={reload} />}
