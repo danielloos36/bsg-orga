@@ -26,6 +26,7 @@ Die App läuft später unter: **https://danielloos36.github.io/bsg-orga/**
 4. Danach genauso mit **New query** die Updates in Reihenfolge ausführen:
    - [`supabase/update-2-anhaenge-diskussion.sql`](supabase/update-2-anhaenge-diskussion.sql): Anhänge, Diskussion bei Terminen, @-Erwähnungen, Checklisten
    - [`supabase/update-3-material.sql`](supabase/update-3-material.sql): Bereich „Material“ mit Ordnern und Papierkorb
+   - [`supabase/update-4-email.sql`](supabase/update-4-email.sql): Benachrichtigungen per E-Mail (danach Abschnitt „E-Mails einrichten“)
 
 > **Updates bei einer bestehenden Installation:** Kommt eine neue `update-…sql`-Datei dazu, nur diese eine Datei einmal im SQL Editor ausführen. Die bestehenden Daten bleiben erhalten.
 
@@ -65,6 +66,33 @@ Diese beiden Werte dürfen öffentlich sein. Geschützt sind die Daten durch die
 
 Link an die Band schicken, alle registrieren sich mit Name, E-Mail und Passwort, fertig.
 Auf dem Handy: Link öffnen, dann **„Zum Home-Bildschirm“** (iPhone: Teilen-Menü in Safari) bzw. **„App installieren“** (Android/Chrome).
+
+---
+
+## E-Mails einrichten (einmalig, ca. 15 Minuten)
+
+Benachrichtigungen per E-Mail laufen über [Resend](https://resend.com). Gratis sind 3.000 Mails im Monat und 100 pro Tag.
+
+1. Bei **resend.com** ein Konto anlegen.
+2. **Domains → Add Domain** wählen, `babashrimpgang.de` eintragen und die angezeigten DNS-Einträge beim Anbieter der Domain hinzufügen (dort, wo die Website verwaltet wird). Danach in Resend auf **Verify** klicken. Ohne bestätigte Domain verschickt Resend nur Mails an die eigene Adresse.
+3. **API Keys → Create API Key** wählen (Berechtigung „Sending access“) und den Schlüssel `re_…` kopieren.
+4. Im Supabase **SQL Editor** ausführen und dabei den eigenen Schlüssel einsetzen:
+   ```sql
+   select vault.create_secret('re_DEIN_SCHLUESSEL', 'resend_api_key');
+   ```
+   Der Schlüssel liegt dann verschlüsselt in Supabase und taucht nirgends im Code auf.
+5. In der App unter **Profil → Benachrichtigungen** auf **Test-Mail schicken** tippen.
+
+Absender und App-Adresse lassen sich bei Bedarf so ändern:
+```sql
+update private.settings set value = 'BSG Orga <orga@babashrimpgang.de>' where key = 'email_from';
+```
+
+Jedes Mitglied stellt im **Profil** selbst ein, wie es benachrichtigt wird:
+- pro Art (Erwähnung, Aufgabe zugeteilt, Kommentare, erledigt, neuer Termin) **sofort**, im **Tagesüberblick** oder **nur in der App**
+- die Uhrzeit für den Tagesüberblick
+- eine **Ruhezeit**, in der keine Sofort-Mails kommen
+- auf Wunsch nur Mails für Benachrichtigungen, die man noch nicht in der App gesehen hat
 
 ---
 

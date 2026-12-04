@@ -1,15 +1,18 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase, save } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { Avatar, Field, PageHeader } from '../components/ui'
 import { Logout } from '../components/Icons'
 import { translateError } from './Login'
+import EmailSettings from '../components/EmailSettings'
 
 export default function Profile() {
   const { me, user, userId, members, reloadMembers } = useAuth()
   const [name, setName] = useState(me?.name ?? '')
   const [password, setPassword] = useState('')
   const [msg, setMsg] = useState(null)
+  // Name nachtragen, sobald das Profil geladen ist (z.B. wenn die Seite direkt geöffnet wird)
+  useEffect(() => { if (me?.name) setName((n) => n || me.name) }, [me?.name])
 
   async function saveName(e) {
     e.preventDefault()
@@ -50,6 +53,8 @@ export default function Profile() {
           <button className="btn">Name speichern</button>
         </form>
       </section>
+
+      <EmailSettings />
 
       <section className="card">
         <h2 className="section-title">Passwort ändern</h2>
