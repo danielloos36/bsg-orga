@@ -15,6 +15,8 @@ revoke all on schema private from public, anon, authenticated;
 -- Einstellungen für den Versand (bei Bedarf hier anpassen und Datei erneut ausführen)
 -- ---------------------------------------------------------------------
 create table if not exists private.settings (key text primary key, value text not null);
+-- Zusätzlich abgesichert: ohne Policies kommt niemand über die App an die Tabelle
+alter table private.settings enable row level security;
 insert into private.settings (key, value) values
   ('app_url', 'https://danielloos36.github.io/bsg-orga/'),
   ('email_from', 'BSG Orga <orga@babashrimpgang.de>')
