@@ -39,10 +39,10 @@ Unter **Authentication → Sign In / Providers → Email** ist „Confirm email�
 
 ### 4. Zugangsdaten holen
 
-Unter **Project Settings → API** (bzw. **API Keys**) zwei Werte kopieren:
+Zwei Werte kopieren:
 
-- **Project URL**, z. B. `https://abcdefgh.supabase.co`
-- **anon public key** bzw. **Publishable key**
+- **Project URL**, z. B. `https://abcdefgh.supabase.co`: steht unter **Project Settings → Data API** oder auf der Projekt-Startseite über den Button **Connect**. Alternativ selbst zusammensetzen: Die Projekt-ID steht in der Adresszeile des Browsers (`supabase.com/dashboard/project/<projekt-id>`), die URL ist dann `https://<projekt-id>.supabase.co`.
+- **Publishable key** (beginnt mit `sb_publishable_…`): steht unter **Project Settings → API Keys**. Ältere Projekte heißen ihn **anon public key**.
 
 Diese beiden Werte dürfen öffentlich sein. Geschützt sind die Daten durch die Zugriffsregeln (Row Level Security) im SQL-Setup. Den `service_role`- bzw. Secret-Key **niemals** verwenden oder ins Repo legen.
 
