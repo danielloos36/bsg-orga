@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useRefetchOnFocus } from '../lib/hooks'
@@ -12,6 +12,7 @@ export default function NotificationBell() {
   const [items, setItems] = useState([])
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
+  const { pathname } = useLocation()
 
   const load = useCallback(async () => {
     const { data } = await supabase
@@ -21,7 +22,6 @@ export default function NotificationBell() {
   }, [])
 
   useEffect(() => {
-    load()
     const channel = supabase
       .channel('notifications-' + userId)
       .on('postgres_changes',
@@ -31,6 +31,9 @@ export default function NotificationBell() {
     return () => { supabase.removeChannel(channel) }
   }, [userId, load])
   useRefetchOnFocus(load)
+  // Zusätzlich bei jedem Seitenwechsel neu laden, falls die Live-Verbindung
+  // (z.B. nach Standby am Handy) abgerissen ist
+  useEffect(() => { load() }, [pathname, load])
 
   const unread = items.filter((n) => !n.read).length
 
@@ -57,7 +60,7 @@ export default function NotificationBell() {
 
   return (
     <div className="bell">
-      <button className="icon-btn" onClick={() => setOpen((o) => !o)} aria-label={`Benachrichtigungen (${unread} neu)`}>
+      <button className="icon-btn" onClick={() => { if (!open) load(); setOpen((o) => !o) }} aria-label={`Benachrichtigungen (${unread} neu)`}>
         <Bell />
         {unread > 0 && <span className="bell-badge">{unread > 9 ? '9+' : unread}</span>}
       </button>

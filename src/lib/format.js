@@ -83,8 +83,14 @@ export function fmtDuration(sec) {
 export function parseDuration(text) {
   const t = text.trim()
   if (!t) return null
-  if (/^\d+$/.test(t)) return Number(t) * 60
-  const m = t.match(/^(\d+):([0-5]\d)$/)
+  // Nur Ziffern: bis 2 Stellen = Minuten ("4" → 4:00), sonst die letzten zwei Ziffern
+  // als Sekunden ("245" → 2:45, "1030" → 10:30), da die Handy-Zahlentastatur keinen Doppelpunkt hat
+  if (/^\d{1,2}$/.test(t)) return Number(t) * 60
+  if (/^\d{3,4}$/.test(t)) {
+    const sec = Number(t.slice(-2))
+    return sec < 60 ? Number(t.slice(0, -2)) * 60 + sec : NaN
+  }
+  const m = t.match(/^(\d+)[:.,]([0-5]\d)$/)
   return m ? Number(m[1]) * 60 + Number(m[2]) : NaN
 }
 

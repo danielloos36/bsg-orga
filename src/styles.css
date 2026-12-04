@@ -48,6 +48,8 @@
   --blue-soft: rgba(187, 216, 250, 0.6);
   --violet: #6b5d1c;
   --violet-soft: rgba(250, 242, 189, 0.9);
+  --nav-bg: var(--creme);
+  --nav-border: #e9dc94;
   --gig: #8c1f57;
   --gig-soft: rgba(221, 157, 190, 0.35);
   --checker: repeating-conic-gradient(var(--bordeaux) 0 25%, var(--creme) 0 50%) 0 0 / 20px 20px;
@@ -162,10 +164,10 @@ input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--accent);
   align-items: center;
   justify-content: space-between;
   padding: calc(10px + var(--safe-top)) 16px 10px;
-  background: rgba(251, 247, 230, 0.9);
+  background: rgba(250, 242, 189, 0.94);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--nav-border);
 }
 .topbar-actions { display: flex; align-items: center; gap: 6px; }
 .topbar-avatar { display: flex; }
@@ -186,10 +188,10 @@ input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--accent);
   grid-template-columns: repeat(5, 1fr);
   height: calc(var(--nav-h) + var(--safe-bottom));
   padding-bottom: var(--safe-bottom);
-  background: rgba(255, 255, 255, 0.95);
+  background: rgba(250, 242, 189, 0.96);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--nav-border);
 }
 .bottomnav .nav-link {
   display: flex;
@@ -215,8 +217,8 @@ input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--accent);
     top: 0;
     height: 100vh;
     padding: 22px 14px;
-    background: var(--surface);
-    border-right: 1px solid var(--border);
+    background: var(--nav-bg);
+    border-right: 1px solid var(--nav-border);
   }
   .sidebar .logo { padding: 0 10px; font-size: 1.5rem; }
   .sidebar nav { display: flex; flex-direction: column; gap: 4px; }
@@ -229,7 +231,7 @@ input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--accent);
     color: var(--muted);
     font-weight: 600;
   }
-  .sidebar .nav-link:hover { background: var(--surface-2); color: var(--text); text-decoration: none; }
+  .sidebar .nav-link:hover { background: rgba(103, 0, 45, 0.06); color: var(--text); text-decoration: none; }
   .sidebar .nav-link.active { background: var(--accent-soft); color: var(--accent); }
   .sidebar-profile { margin-top: auto; }
   .topbar { justify-content: flex-end; background: transparent; border-bottom: 0; backdrop-filter: none; }
