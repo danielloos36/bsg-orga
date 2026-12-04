@@ -1,0 +1,123 @@
+# BSG Orga – Baba Shrimp Gang
+
+Das Orga-Tool der Band: Aufgaben verteilen, Termine mit Zu- und Absagen, Songs und Setlists, Notizen und Links. Jedes Mitglied hat einen eigenen Login und einen eigenen Bereich mit seinen Aufgaben.
+
+- **Oberfläche:** React + Vite, gehostet auf **GitHub Pages**, als App auf dem Handy installierbar (PWA)
+- **Login und Datenbank:** **Supabase** (Gratis-Tarif)
+
+Die App läuft später unter: **https://danielloos36.github.io/bsg-orga/**
+
+---
+
+## Einrichtung (einmalig, ca. 15 Minuten)
+
+### 1. Supabase-Projekt anlegen
+
+1. Auf [supabase.com](https://supabase.com) mit GitHub anmelden.
+2. **New project** wählen, als Name z. B. `bsg-orga` eingeben und ein Datenbank-Passwort vergeben. Das Passwort sicher aufbewahren; für die App wird es nicht gebraucht.
+   Als Region **Central EU (Frankfurt)** wählen.
+3. Etwa eine Minute warten, bis das Projekt bereit ist.
+
+### 2. Datenbank einrichten
+
+1. Im Supabase-Projekt links **SQL Editor** und dann **New query** öffnen.
+2. Den kompletten Inhalt von [`supabase/schema.sql`](supabase/schema.sql) hineinkopieren und auf **Run** klicken.
+3. Die Meldung „Success. No rows returned“ heißt, dass es geklappt hat.
+
+### 3. Login-Einstellungen
+
+Unter **Authentication → URL Configuration**:
+
+- **Site URL:** `https://danielloos36.github.io/bsg-orga/`
+- Unter **Redirect URLs** zwei Einträge hinzufügen:
+  - `https://danielloos36.github.io/bsg-orga/**`
+  - `http://localhost:5173/**` (für die lokale Entwicklung)
+
+Unter **Authentication → Sign In / Providers → Email** ist „Confirm email“ standardmäßig an. Neue Mitglieder bekommen dann eine Bestätigungsmail. Das kann so bleiben.
+
+> **Wichtig:** Sobald alle Bandmitglieder registriert sind, unter **Authentication → Sign In / Providers** die Option **„Allow new users to sign up“** ausschalten. Dann kann sich niemand Fremdes mehr registrieren, auch wenn er den Link kennt. Für neue Mitglieder kurz wieder einschalten.
+
+### 4. Zugangsdaten holen
+
+Unter **Project Settings → API** (bzw. **API Keys**) zwei Werte kopieren:
+
+- **Project URL**, z. B. `https://abcdefgh.supabase.co`
+- **anon public key** bzw. **Publishable key**
+
+Diese beiden Werte dürfen öffentlich sein. Geschützt sind die Daten durch die Zugriffsregeln (Row Level Security) im SQL-Setup. Den `service_role`- bzw. Secret-Key **niemals** verwenden oder ins Repo legen.
+
+### 5. GitHub einrichten
+
+1. Im Repo auf GitHub unter **Settings → Secrets and variables → Actions** über **New repository secret** zwei Secrets anlegen:
+   - `VITE_SUPABASE_URL` mit der Project URL
+   - `VITE_SUPABASE_ANON_KEY` mit dem anon/publishable Key
+2. Unter **Settings → Pages** bei **Source** die Option **GitHub Actions** auswählen.
+3. Den Code auf `main` pushen. Die Action **„Deploy auf GitHub Pages“** baut die App und veröffentlicht sie. Den Fortschritt siehst du im Tab **Actions**; nach etwa einer Minute ist die App online.
+
+> GitHub Pages ist im Gratis-Account nur für **öffentliche** Repos verfügbar. Das ist unkritisch: Im Code stehen keine Geheimnisse, und die Banddaten liegen nur in Supabase.
+
+### 6. Loslegen
+
+Link an die Band schicken, alle registrieren sich mit Name, E-Mail und Passwort, fertig.
+Auf dem Handy: Link öffnen, dann **„Zum Home-Bildschirm“** (iPhone: Teilen-Menü in Safari) bzw. **„App installieren“** (Android/Chrome).
+
+---
+
+## Funktionen
+
+| Bereich | Was geht |
+|---|---|
+| **Start** (dein Bereich) | Deine offenen Aufgaben, nächste Termine, fehlende Zu-/Absagen, von dir verteilte Aufgaben |
+| **Aufgaben** | Liste mit Status (Offen / In Arbeit / Erledigt), zuständiger Person, Fälligkeit, Kommentaren. Filter nach Person und Status |
+| **Termine** | Proben, Gigs, Deadlines und Sonstiges als Liste oder Monatsansicht. Zusage / Vielleicht / Absage pro Mitglied |
+| **Songs** | Songliste mit Status (Idee / In Arbeit / Spielbereit), Tonart, BPM, Dauer, Link und Notizen |
+| **Setlists** | Aus Songs zusammenstellen, Reihenfolge ändern, Gesamtdauer, mit einem Gig verknüpfen, Druckansicht |
+| **Notizen** | Pinnwand für Kontakte, Technik, Links (Drive, Dropbox …), mit Kategorien und Anheften |
+| **Benachrichtigungen** | Glocke oben rechts, wenn dir jemand eine Aufgabe zuteilt, kommentiert, deine Aufgabe erledigt oder einen neuen Termin anlegt |
+
+Alle Mitglieder sind gleichberechtigt: Jeder darf alles anlegen, ändern und löschen. Ausnahmen: Zu-/Absagen setzt jeder nur für sich selbst, und Kommentare kann nur die Person löschen, die sie geschrieben hat.
+
+---
+
+## Design
+
+Das Branding liegt in [`brand/`](brand/) (Logos, Schriften, Stylesheet). Die App nutzt:
+
+- **Farben:** Pink `#DD9DBE`, Black `#090C06`, Creme `#FAF2BD`, Bordeaux `#67002D`, Blue `#BBD8FA`, definiert als CSS-Variablen oben in [`src/styles.css`](src/styles.css)
+- **Schriften:** Bowlby One für Überschriften, Space Grotesk für Text, direkt aus `brand/2_Fonts` eingebunden
+- **Logo:** [`src/components/Logo.jsx`](src/components/Logo.jsx), erzeugt aus `brand/1_Logo/svg/BSG_Logo_black.svg`. Die Farbe ist frei wählbar.
+- **App-Icons:** aus [`public/icon.svg`](public/icon.svg). Nach einer Änderung mit `npm run icons` neu erzeugen.
+
+---
+
+## Lokal entwickeln
+
+```bash
+npm install
+cp .env.example .env.local   # Supabase-URL und Key eintragen
+npm run dev                  # → http://localhost:5173/bsg-orga/
+```
+
+`npm run build` erzeugt die fertige Seite in `dist/`.
+
+### Projektstruktur
+
+```
+brand/              Original-Branding (Logos, Fonts, Stylesheet)
+public/             App-Icons, Favicon
+src/
+  lib/              Supabase-Client, Login-Status, Hilfsfunktionen
+  components/       Wiederverwendbare Teile (Navigation, Formulare, Logo …)
+  pages/            Die einzelnen Seiten
+  styles.css        Komplettes Styling
+supabase/schema.sql Datenbank-Tabellen, Zugriffsregeln, Benachrichtigungs-Trigger
+.github/workflows/  Automatisches Deployment auf GitHub Pages
+```
+
+---
+
+## Gut zu wissen
+
+- **Pausiertes Projekt:** Supabase pausiert Gratis-Projekte nach etwa 7 Tagen ohne jede Nutzung. Die App zeigt dann Ladefehler. Lösung: im Supabase-Dashboard auf **Restore project** klicken. Wird die App regelmäßig genutzt, passiert das nicht.
+- **Passwort vergessen:** Den Link aus der E-Mail auf **demselben Gerät** öffnen, auf dem er angefordert wurde.
+- **E-Mail-Limit:** Supabase verschickt im Gratis-Tarif nur wenige Mails pro Stunde (Bestätigung, Passwort-Reset). Für eine Band reicht das. Wenn alle sich gleichzeitig registrieren, kann es kurz haken.
