@@ -75,7 +75,7 @@ export default function NotificationBell() {
             <div className="bell-list">
               {items.length === 0 && <p className="muted bell-empty">Noch nichts Neues.</p>}
               {items.map((n) => (
-                <button key={n.id} className={'bell-item' + (n.read ? '' : ' unread')} onClick={() => openItem(n)}>
+                <button key={n.id} className={'bell-item' + (n.read ? '' : ' unread') + (n.type === 'nudge' ? ' nudge' : '')} onClick={() => openItem(n)}>
                   <Avatar id={n.actor_id} name={memberName(n.actor_id)} size={30} />
                   <span>
                     <span className="bell-text"><strong>{n.actor_id ? memberName(n.actor_id) : 'Jemand'}</strong> {n.message}</span>

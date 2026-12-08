@@ -6,3 +6,6 @@ dev-dist
 .env.*.local
 .DS_Store
 *.log
+
+# Exporte / Tabellen nicht ins öffentliche Repo
+*.xlsx

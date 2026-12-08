@@ -15,6 +15,8 @@ import SetlistDetail from './pages/SetlistDetail'
 import Notes from './pages/Notes'
 import Material from './pages/Material'
 import Profile from './pages/Profile'
+import Projects from './pages/Projects'
+import ProjectDetail from './pages/ProjectDetail'
 
 export default function App() {
   if (!isConfigured) return <SetupMissing />
@@ -39,6 +41,8 @@ function Gate() {
         <Route path="/" element={<Dashboard />} />
         <Route path="/aufgaben" element={<Tasks />} />
         <Route path="/aufgaben/:id" element={<TaskDetail />} />
+        <Route path="/projekte" element={<Projects />} />
+        <Route path="/projekte/:id" element={<ProjectDetail />} />
         <Route path="/termine" element={<Events />} />
         <Route path="/termine/:id" element={<EventDetail />} />
         <Route path="/songs" element={<Songs />} />

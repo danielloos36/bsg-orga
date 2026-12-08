@@ -1,9 +1,24 @@
-import { Fragment } from 'react'
 import { useAuth } from '../lib/auth'
 
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const CHECK_RE = /^(\s*)[-*] \[( |x|X)\] ?(.*)$/
 const BULLET_RE = /^(\s*)[-*•] (.*)$/
+const INDENT_RE = /^(\s*)(.*)$/
+const URL_RE = /https?:\/\/[^\s]+/y
+
+/**
+ * Formatierung im Text (wie in WhatsApp/Markdown):
+ * **fett**, *kursiv*, __unterstrichen__, ~~durchgestrichen~~
+ */
+const MARKS = [
+  ['**', 'strong'],
+  ['__', 'u'],
+  ['~~', 's'],
+  ['*', 'em'],
+]
+
+/** Einrückungstiefe aus führenden Leerzeichen (2 Leerzeichen bzw. 1 Tab = 1 Stufe) */
+const levelOf = (spaces) => Math.min(6, Math.floor(spaces.replace(/\t/g, '  ').length / 2))
 
 /** Regex, die @Name für alle Bandmitglieder findet (längste Namen zuerst). */
 function mentionRegex(members) {
@@ -24,21 +39,66 @@ export function findMentions(text, members) {
   return [...ids]
 }
 
-/** Eine Zeile: Links klickbar, @Erwähnungen hervorgehoben */
-function Inline({ text, re, userId, members }) {
-  const parts = []
-  const tokenRe = re
-    ? new RegExp(`(https?:\\/\\/[^\\s]+)|${re.source}`, 'gu')
-    : /(https?:\/\/[^\s]+)/gu
-  let last = 0
-  for (const m of text.matchAll(tokenRe)) {
-    if (m.index > last) parts.push(text.slice(last, m.index))
-    if (m[1]) {
-      parts.push(<a key={m.index} href={m[1]} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>{m[1]}</a>)
-    } else {
-      const me = members.find((x) => x.name === m[2])?.id === userId
-      parts.push(<span key={m.index} className={'mention' + (me ? ' mention-me' : '')}>@{m[2]}</span>)
+/** Schließendes Zeichen finden: davor kein Leerzeichen, bei * nicht Teil von ** */
+function findClose(text, mark, from) {
+  let i = text.indexOf(mark, from)
+  while (i !== -1) {
+    const okBefore = !/\s/.test(text[i - 1])
+    const okSingle = mark !== '*' || (text[i + 1] !== '*' && text[i - 1] !== '*')
+    if (i > from && okBefore && okSingle) return i
+    i = text.indexOf(mark, i + 1)
+  }
+  return -1
+}
+
+/** Zerlegt eine Zeile in Formatierung, Links und Text (rekursiv für verschachtelte Formatierung) */
+function parseInline(text, ctx, keyPrefix = '') {
+  const out = []
+  let buf = ''
+  let i = 0
+  const flush = () => {
+    if (buf) out.push(...mentions(buf, ctx, keyPrefix + out.length))
+    buf = ''
+  }
+  while (i < text.length) {
+    URL_RE.lastIndex = i
+    const url = URL_RE.exec(text)
+    if (url && (i === 0 || /[\s(]/.test(text[i - 1]))) {
+      flush()
+      out.push(<a key={keyPrefix + 'a' + i} href={url[0]} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>{url[0]}</a>)
+      i += url[0].length
+      continue
     }
+    let matched = false
+    for (const [mark, Tag] of MARKS) {
+      if (!text.startsWith(mark, i) || /\s/.test(text[i + mark.length] ?? ' ')) continue
+      if (mark === '*' && text[i + 1] === '*') continue
+      const close = findClose(text, mark, i + mark.length)
+      if (close === -1) continue
+      flush()
+      out.push(<Tag key={keyPrefix + 'f' + i}>{parseInline(text.slice(i + mark.length, close), ctx, keyPrefix + i + '-')}</Tag>)
+      i = close + mark.length
+      matched = true
+      break
+    }
+    if (!matched) {
+      buf += text[i]
+      i++
+    }
+  }
+  flush()
+  return out
+}
+
+/** @Erwähnungen in einfachem Text hervorheben */
+function mentions(text, { re, userId, members }, key) {
+  if (!re) return [text]
+  const parts = []
+  let last = 0
+  for (const m of text.matchAll(new RegExp(re.source, 'gu'))) {
+    if (m.index > last) parts.push(text.slice(last, m.index))
+    const me = members.find((x) => x.name === m[1])?.id === userId
+    parts.push(<span key={key + 'm' + m.index} className={'mention' + (me ? ' mention-me' : '')}>@{m[1]}</span>)
     last = m.index + m[0].length
   }
   if (last < text.length) parts.push(text.slice(last))
@@ -46,39 +106,44 @@ function Inline({ text, re, userId, members }) {
 }
 
 /**
- * Text mit Links, @Erwähnungen, Aufzählungen und Checklisten („- [ ] …“).
+ * Text mit Formatierung, Links, @Erwähnungen, Aufzählungen, Einrückungen und Checklisten („- [ ] …“).
  * onToggle(zeilenIndex) wird beim Antippen eines Kästchens aufgerufen.
  */
 export default function RichText({ text, onToggle }) {
   const { members, userId } = useAuth()
   if (!text) return null
-  const re = mentionRegex(members)
-  const lines = text.split('\n')
-  const out = []
-  let block = []
-  const flush = (key) => {
-    if (block.length) out.push(<span key={'t' + key} className="prewrap rt-text">{block.map((l, i) => <Fragment key={i}>{i > 0 && '\n'}<Inline text={l} re={re} userId={userId} members={members} /></Fragment>)}</span>)
-    block = []
+  const ctx = { re: mentionRegex(members), userId, members }
+  const indent = (spaces) => {
+    const l = levelOf(spaces)
+    return l ? { paddingLeft: `${l * 1.4}em` } : undefined
   }
-  lines.forEach((line, i) => {
-    const c = line.match(CHECK_RE)
-    const b = !c && line.match(BULLET_RE)
-    if (c) {
-      flush(i)
-      const done = c[2] !== ' '
-      out.push(
-        <label key={i} className={'rt-check' + (done ? ' done' : '')} onClick={(e) => e.stopPropagation()}>
-          <input type="checkbox" checked={done} disabled={!onToggle} onChange={() => onToggle?.(i)} />
-          <span><Inline text={c[3]} re={re} userId={userId} members={members} /></span>
-        </label>,
-      )
-    } else if (b) {
-      flush(i)
-      out.push(<div key={i} className="rt-bullet"><span>•</span><span><Inline text={b[2]} re={re} userId={userId} members={members} /></span></div>)
-    } else {
-      block.push(line)
-    }
-  })
-  flush('end')
-  return <div className="rich-text">{out}</div>
+
+  return (
+    <div className="rich-text">
+      {text.split('\n').map((line, i) => {
+        const c = line.match(CHECK_RE)
+        if (c) {
+          const done = c[2] !== ' '
+          return (
+            <label key={i} className={'rt-check' + (done ? ' done' : '')} style={indent(c[1])} onClick={(e) => e.stopPropagation()}>
+              <input type="checkbox" checked={done} disabled={!onToggle} onChange={() => onToggle?.(i)} />
+              <span>{parseInline(c[3], ctx)}</span>
+            </label>
+          )
+        }
+        const b = line.match(BULLET_RE)
+        if (b) {
+          return (
+            <div key={i} className={'rt-bullet' + (levelOf(b[1]) ? ' rt-sub' : '')} style={indent(b[1])}>
+              <span className="rt-dot" aria-hidden="true" />
+              <span>{parseInline(b[2], ctx)}</span>
+            </div>
+          )
+        }
+        const [, spaces, rest] = line.match(INDENT_RE)
+        if (!rest) return <div key={i} className="rt-empty" />
+        return <div key={i} className="rt-line" style={indent(spaces)}>{parseInline(rest, ctx)}</div>
+      })}
+    </div>
+  )
 }

@@ -5,11 +5,15 @@ import { useAuth } from '../lib/auth'
 import { useQuery } from '../lib/hooks'
 import { TASK_STATUS, dueInfo, fmtDate } from '../lib/format'
 import TaskForm from '../components/TaskForm'
-import { ErrorBox, Linkify, Loading, Segmented } from '../components/ui'
+import { ErrorBox, Loading, Segmented } from '../components/ui'
+import RichText from '../components/RichText'
+import { TopicBadge } from '../components/Topics'
+import NudgeButton from '../components/NudgeButton'
+import { useTopics } from '../lib/topics'
 import Attachments from '../components/Attachments'
 import CommentThread from '../components/CommentThread'
 import { removeFilesOf } from '../lib/attachments'
-import { Back, Calendar, Edit, Trash } from '../components/Icons'
+import { Back, Calendar, Edit, Project, Trash } from '../components/Icons'
 
 export default function TaskDetail() {
   const { id } = useParams()
@@ -17,8 +21,13 @@ export default function TaskDetail() {
   const { userId, members, memberName } = useAuth()
   const [editing, setEditing] = useState(false)
 
-  const { data: task, error, reload, setData } = useQuery(async () =>
-    unwrap(await supabase.from('tasks').select('*, task_comments(*), events(id, title, starts_at)').eq('id', id).maybeSingle()) ?? false, [id])
+  const { data: topics } = useTopics()
+  const { data: task, error, reload, setData } = useQuery(async () => {
+    const q = (cols) => supabase.from('tasks').select(cols).eq('id', id).maybeSingle()
+    let res = await q('*, task_comments(*), events(id, title, starts_at), task_topics(topic_id), projects(id, name)')
+    if (res.error) res = await q('*, task_comments(*), events(id, title, starts_at)') // vor Update 5
+    return unwrap(res) ?? false
+  }, [id])
 
   if (error) return <ErrorBox error={error} />
   if (task === null) return <Loading />
@@ -60,6 +69,9 @@ export default function TaskDetail() {
               <option value="">Nicht zugeteilt</option>
               {members.map((m) => <option key={m.id} value={m.id}>{m.name}{m.id === userId ? ' (ich)' : ''}</option>)}
             </select>
+            {task.assignee_id && task.assignee_id !== userId && task.status !== 'done' && (
+              <NudgeButton key={task.assignee_id} user={task.assignee_id} kind="task" id={id} />
+            )}
           </dd>
           <dt>Fällig</dt>
           <dd>
@@ -67,17 +79,33 @@ export default function TaskDetail() {
               ? <span className={'due ' + (due?.tone ?? '')}>{due ? due.label : fmtDate(task.due_date)}</span>
               : <span className="muted">kein Datum</span>}
           </dd>
+          {task.projects && (
+            <>
+              <dt>Projekt</dt>
+              <dd><Link to={`/projekte/${task.projects.id}`} className="inline-icon"><Project width={16} height={16} /> {task.projects.name}</Link></dd>
+            </>
+          )}
           {task.events && (
             <>
               <dt>Termin</dt>
               <dd><Link to={`/termine/${task.events.id}`} className="inline-icon"><Calendar width={16} height={16} /> {task.events.title} · {fmtDate(task.events.starts_at)}</Link></dd>
             </>
           )}
+          {task.task_topics?.length > 0 && topics && (
+            <>
+              <dt>Themen</dt>
+              <dd className="topic-links">
+                {task.task_topics.map((x) => (
+                  <Link key={x.topic_id} to={`/aufgaben?thema=${x.topic_id}`}><TopicBadge topic={topics.find((t) => t.id === x.topic_id)} /></Link>
+                ))}
+              </dd>
+            </>
+          )}
           <dt>Erstellt</dt>
           <dd className="muted">von {memberName(task.created_by)} · {fmtDate(task.created_at)}</dd>
         </dl>
 
-        {task.description && <div className="description"><Linkify text={task.description} /></div>}
+        {task.description && <div className="description"><RichText text={task.description} /></div>}
       </section>
 
       <Attachments kind="task" parentId={id} />

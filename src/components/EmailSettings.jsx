@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth'
 const TYPES = [
   ['mention', 'Jemand erwähnt mich', '@Name in Kommentaren und Diskussionen'],
   ['task_assigned', 'Mir wird eine Aufgabe zugeteilt', ''],
+  ['nudge', 'Jemand stupst mich an 👋', 'gezielte Erinnerung an eine Aufgabe oder einen Termin'],
   ['comment', 'Kommentare', 'bei meinen Aufgaben und Terminen, an denen ich mitdiskutiere'],
   ['task_done', 'Meine Aufgabe wurde erledigt', 'wenn jemand eine Aufgabe abhakt, die ich angelegt habe'],
   ['event_created', 'Neuer Termin', ''],

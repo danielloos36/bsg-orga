@@ -3,7 +3,8 @@ import { useAuth } from '../lib/auth'
 import { supabase, save } from '../lib/supabase'
 import { dueInfo } from '../lib/format'
 import { Avatar } from './ui'
-import { Check, Comment } from './Icons'
+import { TopicBadge } from './Topics'
+import { Check, Comment, Project } from './Icons'
 
 /** Erledigt-Haken umschalten. Gibt den neuen Status zurück oder null bei Fehler. */
 export async function toggleDone(task) {
@@ -12,7 +13,8 @@ export async function toggleDone(task) {
   return ok ? status : null
 }
 
-export default function TaskItem({ task, onChange, showAssignee = true }) {
+export default function TaskItem({ task, onChange, showAssignee = true, topics, projects }) {
+  const project = projects && task.project_id ? projects[task.project_id] : null
   const { memberName } = useAuth()
   const done = task.status === 'done'
   const comments = task.task_comments?.[0]?.count ?? 0
@@ -30,6 +32,7 @@ export default function TaskItem({ task, onChange, showAssignee = true }) {
         <Check width={16} height={16} strokeWidth={3} />
       </button>
       <Link to={`/aufgaben/${task.id}`} className="item-body">
+        {project && <div className={`task-project topic-${project.color}`}><Project width={12} height={12} /> {project.name}</div>}
         <div className="item-title">{task.title}</div>
         <div className="item-meta">
           {task.status === 'in_progress' && <span className="badge badge-progress">In Arbeit</span>}
@@ -40,6 +43,7 @@ export default function TaskItem({ task, onChange, showAssignee = true }) {
               {task.assignee_id ? memberName(task.assignee_id) : 'Nicht zugeteilt'}
             </span>
           )}
+          {topics && (task.task_topics ?? []).map((x) => <TopicBadge key={x.topic_id} topic={topics[x.topic_id]} />)}
           {comments > 0 && <span className="meta-icon"><Comment width={14} height={14} /> {comments}</span>}
         </div>
       </Link>

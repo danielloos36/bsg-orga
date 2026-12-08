@@ -9,9 +9,10 @@ import TaskForm from '../components/TaskForm'
 import TaskItem from '../components/TaskItem'
 import Attachments from '../components/Attachments'
 import CommentThread from '../components/CommentThread'
-import { findMentions } from '../components/RichText'
+import RichText, { findMentions } from '../components/RichText'
+import NudgeButton from '../components/NudgeButton'
 import { removeFilesOf } from '../lib/attachments'
-import { Avatar, ErrorBox, Linkify, Loading } from '../components/ui'
+import { Avatar, ErrorBox, Loading } from '../components/ui'
 import { Back, Clock, Edit, MapPin, Music, Plus, Trash } from '../components/Icons'
 
 export default function EventDetail() {
@@ -96,7 +97,7 @@ export default function EventDetail() {
             </div>
           )}
         </div>
-        {event.description && <div className="description"><Linkify text={event.description} /></div>}
+        {event.description && <div className="description"><RichText text={event.description} /></div>}
       </section>
 
       {event.type !== 'deadline' && (
@@ -117,6 +118,7 @@ export default function EventDetail() {
                   <Avatar id={m.id} name={m.name} size={28} />
                   <span>{m.name}</span>
                   <span className={'badge ml-auto ' + (r ? `rsvp-${r}` : 'badge-muted')}>{r ? RSVP[r] : 'keine Antwort'}</span>
+                  {m.id !== userId && <NudgeButton user={m.id} kind="event" id={id} compact />}
                 </div>
               )
             })}

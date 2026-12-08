@@ -10,6 +10,7 @@ import * as Icon from './Icons'
 const NAV = [
   { to: '/', label: 'Start', icon: Icon.Home, match: (p) => p === '/' },
   { to: '/aufgaben', label: 'Aufgaben', icon: Icon.Tasks, match: (p) => p.startsWith('/aufgaben') },
+  { to: '/projekte', label: 'Projekte', icon: Icon.Project, match: (p) => p.startsWith('/projekte') },
   { to: '/termine', label: 'Termine', icon: Icon.Calendar, match: (p) => p.startsWith('/termine') },
   { to: '/songs', label: 'Songs', icon: Icon.Music, match: (p) => p.startsWith('/songs') || p.startsWith('/setlists') },
   { to: '/material', label: 'Material', icon: Icon.Folder, match: (p) => p.startsWith('/material') },

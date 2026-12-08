@@ -27,6 +27,7 @@ Die App läuft später unter: **https://danielloos36.github.io/bsg-orga/**
    - [`supabase/update-2-anhaenge-diskussion.sql`](supabase/update-2-anhaenge-diskussion.sql): Anhänge, Diskussion bei Terminen, @-Erwähnungen, Checklisten
    - [`supabase/update-3-material.sql`](supabase/update-3-material.sql): Bereich „Material“ mit Ordnern und Papierkorb
    - [`supabase/update-4-email.sql`](supabase/update-4-email.sql): Benachrichtigungen per E-Mail (danach Abschnitt „E-Mails einrichten“)
+   - [`supabase/update-5-projekte-themen-kommentare.sql`](supabase/update-5-projekte-themen-kommentare.sql): Projekte, Themen für Aufgaben, Anstupsen, Kommentare bearbeiten und Reaktionen
 
 > **Updates bei einer bestehenden Installation:** Kommt eine neue `update-…sql`-Datei dazu, nur diese eine Datei einmal im SQL Editor ausführen. Die bestehenden Daten bleiben erhalten.
 

@@ -1,114 +1,74 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase, save } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
-import { fmtAgo } from '../lib/format'
+import { fmtAgo, fmtDateTime } from '../lib/format'
 import RichText, { findMentions } from './RichText'
+import CommentEditor from './CommentEditor'
+import Reactions from './Reactions'
 import { Avatar } from './ui'
-import { At, CheckSquare, Tasks, Trash } from './Icons'
-
-const CHECK_LINE = /^(\s*)[-*] \[[ xX]\] /
+import { Edit, Tasks, Trash } from './Icons'
 
 /**
- * Kommentare mit @Erwähnungen und Checklisten.
+ * Kommentare mit Formatierung, @Erwähnungen und Checklisten. Eigene Kommentare lassen sich bearbeiten.
  * table: 'task_comments' | 'event_comments', column: 'task_id' | 'event_id'
  * onMakeTask(kommentar): optional, zeigt „Aufgabe daraus machen“
  */
 export default function CommentThread({ table, column, parentId, comments, reload, onMakeTask, placeholder = 'Kommentar schreiben…' }) {
   const { userId, members, memberName } = useAuth()
-  const [body, setBody] = useState('')
-  const [sending, setSending] = useState(false)
-  const [query, setQuery] = useState(null) // aktuelles @Suchwort oder null
-  const ta = useRef(null)
-  const pendingCaret = useRef(null)
-
-  // Cursor direkt nach dem Einfügen setzen (bevor weitergetippt werden kann)
-  useLayoutEffect(() => {
-    const c = pendingCaret.current
-    if (c === null) return
-    pendingCaret.current = null
-    ta.current.focus()
-    ta.current.setSelectionRange(c, c)
-    updateQuery(body, c)
-  }, [body])
+  const [editingId, setEditingId] = useState(null)
+  const [reactions, setReactions] = useState(null) // null = (noch) keine Reaktionen verfügbar
 
   const sorted = [...comments].sort((a, b) => a.created_at.localeCompare(b.created_at))
-  const suggestions = query === null ? [] : members
-    .filter((m) => m.id !== userId && m.name.toLowerCase().includes(query.toLowerCase()))
-    .slice(0, 6)
+  const reactionCol = table === 'task_comments' ? 'task_comment_id' : 'event_comment_id'
+  const idsKey = sorted.map((c) => c.id).join(',')
 
-  function updateQuery(text, caret) {
-    const m = text.slice(0, caret).match(/(^|\s)@([^\s@]*)$/)
-    setQuery(m ? m[2] : null)
-  }
+  // Reaktionen zu allen Kommentaren laden (fehlt die Tabelle noch, bleibt die Funktion einfach aus)
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      const ids = idsKey ? idsKey.split(',') : []
+      if (!ids.length) return setReactions([])
+      const { data, error } = await supabase.from('comment_reactions').select('id, user_id, emoji, created_at, ' + reactionCol).in(reactionCol, ids)
+      if (!cancelled) setReactions(error ? null : data.sort((a, b) => a.created_at.localeCompare(b.created_at)))
+    })()
+    return () => { cancelled = true }
+  }, [idsKey, reactionCol])
 
-  function onChange(e) {
-    setBody(e.target.value)
-    updateQuery(e.target.value, e.target.selectionStart)
-  }
-
-  /** Text an der Cursor-Position einfügen bzw. ersetzen */
-  function insert(text, replaceBefore = 0) {
-    const el = ta.current
-    const start = el.selectionStart - replaceBefore
-    const next = body.slice(0, start) + text + body.slice(el.selectionEnd)
-    pendingCaret.current = start + text.length
-    setBody(next)
-  }
-
-  // Buttons unter dem Textfeld sollen den Fokus (und damit Cursor + Vorschlagsliste) nicht wegnehmen
-  const keepFocus = (e) => e.preventDefault()
-
-  function pickMember(m) {
-    insert(`@${m.name} `, query.length + 1)
-    setQuery(null)
-  }
-
-  function startMention() {
-    const el = ta.current
-    const before = body.slice(0, el.selectionStart)
-    insert(before && !/\s$/.test(before) ? ' @' : '@')
-  }
-
-  function startChecklist() {
-    const el = ta.current
-    const before = body.slice(0, el.selectionStart)
-    insert((before && !before.endsWith('\n') ? '\n' : '') + '- [ ] ')
-  }
-
-  function onKeyDown(e) {
-    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) return send(e)
-    if (e.key === 'Enter' && suggestions.length) { e.preventDefault(); return pickMember(suggestions[0]) }
-    if (e.key === 'Escape') setQuery(null)
-    // In einer Checkliste: Enter beginnt den nächsten Punkt, Enter auf leerem Punkt beendet die Liste
-    if (e.key === 'Enter' && !e.shiftKey) {
-      const el = e.target
-      const lineStart = body.lastIndexOf('\n', el.selectionStart - 1) + 1
-      const line = body.slice(lineStart, el.selectionStart)
-      const m = line.match(CHECK_LINE)
-      if (!m) return
-      e.preventDefault()
-      if (line.trim().match(/^[-*] \[[ xX]\]$/)) {
-        const next = body.slice(0, lineStart) + body.slice(el.selectionStart)
-        pendingCaret.current = lineStart
-        setBody(next)
-      } else {
-        insert('\n' + m[1] + '- [ ] ')
-      }
+  async function toggleReaction(c, emoji) {
+    const mine = reactions.find((r) => r[reactionCol] === c.id && r.user_id === userId && r.emoji === emoji)
+    const before = reactions
+    if (mine) {
+      setReactions((list) => list.filter((r) => r !== mine))
+      const { error } = await supabase.from('comment_reactions').delete().eq('id', mine.id)
+      if (error) { setReactions(before); alert('Das hat leider nicht geklappt:\n' + error.message) }
+    } else {
+      const temp = { id: 'tmp-' + Date.now(), user_id: userId, emoji, created_at: new Date().toISOString(), [reactionCol]: c.id }
+      setReactions((list) => [...list, temp])
+      const { data, error } = await supabase.from('comment_reactions').insert({ [reactionCol]: c.id, emoji }).select('id, user_id, emoji, created_at, ' + reactionCol).single()
+      if (error) { setReactions(before); alert('Das hat leider nicht geklappt:\n' + error.message) }
+      else setReactions((list) => list.map((r) => (r === temp ? data : r)))
     }
   }
 
-  async function send(e) {
-    e.preventDefault()
-    const text = body.trim()
-    if (!text) return
-    setSending(true)
+  async function create(text) {
     const ok = await save(supabase.from(table).insert({ [column]: parentId, body: text, mentions: findMentions(text, members) }))
-    setSending(false)
+    if (ok) reload()
+    return ok
+  }
+
+  async function update(c, text) {
+    if (text === c.body) {
+      setEditingId(null)
+      return true
+    }
+    const ok = await save(supabase.from(table)
+      .update({ body: text, mentions: findMentions(text, members), edited_at: new Date().toISOString() })
+      .eq('id', c.id))
     if (ok) {
-      setBody('')
-      setQuery(null)
+      setEditingId(null)
       reload()
     }
+    return ok
   }
 
   async function remove(c) {
@@ -131,46 +91,45 @@ export default function CommentThread({ table, column, parentId, comments, reloa
             <div className="comment-body">
               <div className="comment-head">
                 <strong>{memberName(c.author_id)}</strong>
-                <span className="muted small">{fmtAgo(c.created_at)}</span>
-                <span className="comment-actions">
-                  {onMakeTask && (
-                    <button className="icon-btn tiny" onClick={() => onMakeTask(c)} aria-label="Aufgabe daraus machen" title="Aufgabe daraus machen">
-                      <Tasks width={15} height={15} />
-                    </button>
-                  )}
-                  {c.author_id === userId && (
-                    <button className="icon-btn tiny" onClick={() => remove(c)} aria-label="Kommentar löschen"><Trash width={14} height={14} /></button>
-                  )}
+                <span className="muted small">
+                  {fmtAgo(c.created_at)}
+                  {c.edited_at && <span title={'Bearbeitet ' + fmtDateTime(c.edited_at)}> · bearbeitet</span>}
                 </span>
+                {editingId !== c.id && (
+                  <span className="comment-actions">
+                    {onMakeTask && (
+                      <button className="icon-btn tiny" onClick={() => onMakeTask(c)} aria-label="Aufgabe daraus machen" title="Aufgabe daraus machen">
+                        <Tasks width={15} height={15} />
+                      </button>
+                    )}
+                    {c.author_id === userId && (
+                      <>
+                        <button className="icon-btn tiny" onClick={() => setEditingId(c.id)} aria-label="Kommentar bearbeiten" title="Bearbeiten">
+                          <Edit width={14} height={14} />
+                        </button>
+                        <button className="icon-btn tiny" onClick={() => remove(c)} aria-label="Kommentar löschen" title="Löschen">
+                          <Trash width={14} height={14} />
+                        </button>
+                      </>
+                    )}
+                  </span>
+                )}
               </div>
-              <RichText text={c.body} onToggle={(line) => toggle(c, line)} />
+              {editingId === c.id ? (
+                <CommentEditor initial={c.body} autoFocus submitLabel="Speichern" rows={Math.min(12, c.body.split('\n').length + 1)}
+                  onSubmit={(text) => update(c, text)} onCancel={() => setEditingId(null)} />
+              ) : (
+                <RichText text={c.body} onToggle={(line) => toggle(c, line)} />
+              )}
+              {reactions && editingId !== c.id && (
+                <Reactions reactions={reactions.filter((r) => r[reactionCol] === c.id)} onToggle={(emoji) => toggleReaction(c, emoji)} />
+              )}
             </div>
           </div>
         ))}
       </div>
 
-      <form onSubmit={send} className="composer">
-        {suggestions.length > 0 && (
-          <div className="mention-list" role="listbox">
-            {suggestions.map((m) => (
-              <button type="button" key={m.id} className="mention-option" onMouseDown={keepFocus} onClick={() => pickMember(m)}>
-                <Avatar id={m.id} name={m.name} size={24} /> {m.name}
-              </button>
-            ))}
-          </div>
-        )}
-        <textarea ref={ta} value={body} onChange={onChange} onKeyDown={onKeyDown} rows={3} placeholder={placeholder}
-          onClick={(e) => updateQuery(body, e.target.selectionStart)} onBlur={() => setQuery(null)} />
-        <div className="composer-bar">
-          <button type="button" className="btn btn-small btn-ghost" onMouseDown={keepFocus} onClick={startMention} title="Jemanden erwähnen">
-            <At width={16} height={16} /> Erwähnen
-          </button>
-          <button type="button" className="btn btn-small btn-ghost" onMouseDown={keepFocus} onClick={startChecklist} title="Checkliste einfügen">
-            <CheckSquare width={16} height={16} /> Liste
-          </button>
-          <button className="btn btn-primary btn-small ml-auto" disabled={sending || !body.trim()}>Senden</button>
-        </div>
-      </form>
+      <CommentEditor onSubmit={create} placeholder={placeholder} />
     </>
   )
 }
