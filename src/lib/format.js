@@ -3,6 +3,12 @@ export const TASK_STATUS = { open: 'Offen', in_progress: 'In Arbeit', done: 'Erl
 export const EVENT_TYPES = { rehearsal: 'Probe', gig: 'Gig', deadline: 'Deadline', other: 'Sonstiges' }
 export const SONG_STATUS = { idea: 'Idee', learning: 'In Arbeit', ready: 'Spielbereit' }
 export const RSVP = { yes: 'Zusage', maybe: 'Vielleicht', no: 'Absage' }
+/** Dringlichkeit einer Terminanfrage */
+export const PRIORITY = {
+  normal: { label: 'Normal', short: '', hint: '' },
+  medium: { label: '⚠️⏰ Bald antworten', short: '⚠️⏰ Bald antworten', hint: 'Alle bekommen eine dringende Anfrage und nach 24 Std. eine Erinnerung.' },
+  urgent: { label: '🚨 Sofort antworten', short: '🚨 Sofort antworten', hint: 'Alle bekommen sofort einen Push mit 🚨🚨🚨, auch in der Ruhezeit, und nach 2 Std. eine Erinnerung.' },
+}
 export const NOTE_CATEGORIES = ['Allgemein', 'Kontakte', 'Technik', 'Links', 'Sonstiges']
 
 // ---------- Datum ----------

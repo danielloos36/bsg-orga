@@ -28,6 +28,7 @@ Die App läuft später unter: **https://danielloos36.github.io/bsg-orga/**
    - [`supabase/update-3-material.sql`](supabase/update-3-material.sql): Bereich „Material“ mit Ordnern und Papierkorb
    - [`supabase/update-4-email.sql`](supabase/update-4-email.sql): Benachrichtigungen per E-Mail (danach Abschnitt „E-Mails einrichten“)
    - [`supabase/update-5-projekte-themen-kommentare.sql`](supabase/update-5-projekte-themen-kommentare.sql): Projekte, Themen für Aufgaben, Anstupsen, Kommentare bearbeiten und Reaktionen
+   - [`supabase/update-6-push-dringend.sql`](supabase/update-6-push-dringend.sql): Push-Benachrichtigungen und dringende Terminanfragen (danach Abschnitt „Push einrichten“)
 
 > **Updates bei einer bestehenden Installation:** Kommt eine neue `update-…sql`-Datei dazu, nur diese eine Datei einmal im SQL Editor ausführen. Die bestehenden Daten bleiben erhalten.
 
@@ -97,6 +98,48 @@ Jedes Mitglied stellt im **Profil** selbst ein, wie es benachrichtigt wird:
 
 ---
 
+## Push einrichten (einmalig, ca. 5 Minuten)
+
+Push-Benachrichtigungen kommen direkt aufs Handy, zusätzlich zur Mail oder statt der Mail. Verschickt werden sie von einer kleinen Supabase-Funktion. Kosten fallen keine an.
+
+1. [`supabase/update-6-push-dringend.sql`](supabase/update-6-push-dringend.sql) im Supabase **SQL Editor** ausführen.
+2. In Supabase links auf **Edge Functions** gehen, dann **Deploy a new function → Via Editor** wählen.
+3. Als Namen genau `send-push` eintragen, den vorhandenen Beispielcode löschen und den kompletten Inhalt von [`supabase/functions/send-push/index.ts`](supabase/functions/send-push/index.ts) einfügen. Dann auf **Deploy function** klicken.
+4. In der Funktion unter **Details** (bzw. **Settings**) die Option **Verify JWT with legacy secret** / **Enforce JWT verification** **ausschalten** und speichern. Die Funktion prüft selbst, wer sie aufruft.
+5. In der App unter **Profil → Benachrichtigungen** den Schalter **Push auf diesem Gerät** einschalten und **Test-Push** tippen. Beim allerersten Einschalten legt die Funktion automatisch die nötigen Schlüssel an.
+
+Wer lieber mit der Supabase-Kommandozeile arbeitet: `supabase functions deploy send-push --no-verify-jwt`.
+
+**Wichtig fürs iPhone:** Push geht dort nur in der installierten App (ab iOS 16.4). Also in Safari auf **Teilen → Zum Home-Bildschirm** tippen, BSG Orga vom Home-Bildschirm aus öffnen und erst dann Push einschalten. Auf Android klappt es auch direkt in Chrome.
+
+Jedes Mitglied stellt im **Profil** selbst ein:
+- Push pro Gerät an oder aus (jedes Handy und jeder Browser einzeln)
+- pro Art von Benachrichtigung: E-Mail (sofort, Tagesüberblick, keine) und Push (an/aus)
+- mit einem Tipp: **nur ganz dringende Terminanfragen per Push, sonst nichts**
+- die **Ruhezeit** gilt auch für Pushes, nur 🚨 ganz dringende Anfragen kommen trotzdem
+
+### Dringende Terminanfragen
+
+Beim Anlegen oder Bearbeiten eines Termins lässt sich unter **Zu-/Absage nötig?** die Dringlichkeit wählen:
+
+| Stufe | Push | Erinnerung |
+|---|---|---|
+| **Normal** (Standard) | normale Benachrichtigung „neuer Termin“ | keine |
+| **⚠️⏰ Bald antworten** | „⚠️⏰ Bitte bald antworten“, wartet die Ruhezeit ab | nach 24 Std. an alle ohne Antwort |
+| **🚨 Sofort antworten** | „🚨🚨🚨 DRINGEND – sofort antworten!“, kommt auch in der Ruhezeit, bleibt auf dem Bildschirm stehen und vibriert länger | nach 2 Std. an alle ohne Antwort (außerhalb der Ruhezeit) |
+
+Wird ein bestehender Termin dringender gemacht, bekommen alle, die noch nicht geantwortet haben, die Anfrage. In der App sind offene dringende Anfragen auf der Startseite ganz oben und beim Termin rot bzw. gelb markiert.
+
+Die Erinnerungszeiten lassen sich ändern:
+```sql
+update private.settings set value = '3' where key = 'reminder_urgent_hours';
+update private.settings set value = '12' where key = 'reminder_medium_hours';
+```
+
+Grenzen: Eine Web-App kann den „Nicht stören“-Modus des Handys nicht umgehen und keinen eigenen Alarmton abspielen.
+
+---
+
 ## Funktionen
 
 | Bereich | Was geht |
@@ -110,7 +153,8 @@ Jedes Mitglied stellt im **Profil** selbst ein, wie es benachrichtigt wird:
 | **Setlists** | Aus Songs zusammenstellen, Reihenfolge ändern, Gesamtdauer, mit einem Gig verknüpfen, Druckansicht |
 | **Material** | Alle Band-Dateien in Ordnern: Songs, Demos, Pressefotos, Logos & Artwork, Rider & Technik, Verträge & Dokumente. Eigene Unterordner, alle Dateitypen, Fotos in Originalqualität, Audio direkt abspielen, Suche über alles, Herunterladen. Gelöschtes liegt 30 Tage im Papierkorb |
 | **Notizen** | Pinnwand für Kontakte, Technik, Links (Drive, Dropbox …), mit Kategorien und Anheften |
-| **Benachrichtigungen** | Glocke oben rechts, wenn dir jemand eine Aufgabe zuteilt, dich erwähnt, kommentiert, deine Aufgabe erledigt oder einen neuen Termin anlegt |
+| **Benachrichtigungen** | Glocke oben rechts, wenn dir jemand eine Aufgabe zuteilt, dich erwähnt, kommentiert, deine Aufgabe erledigt oder einen neuen Termin anlegt. Zusätzlich per E-Mail und Push aufs Handy, je nach Einstellung im Profil |
+| **Dringende Terminanfragen** | Termine als ⚠️⏰ „bald antworten“ oder 🚨 „sofort antworten“ markieren: Push an alle, Erinnerung an alle ohne Antwort |
 
 Alle Mitglieder sind gleichberechtigt: Jeder darf alles anlegen, ändern und löschen. Ausnahmen: Zu-/Absagen setzt jeder nur für sich selbst, und Kommentare kann nur die Person löschen, die sie geschrieben hat.
 
@@ -149,6 +193,7 @@ src/
   styles.css        Komplettes Styling
 supabase/schema.sql Datenbank-Tabellen, Zugriffsregeln, Benachrichtigungs-Trigger
 supabase/update-*.sql  Spätere Erweiterungen der Datenbank (in Reihenfolge ausführen)
+supabase/functions/ Supabase-Funktion „send-push“ für Push-Benachrichtigungen
 .github/workflows/  Automatisches Deployment auf GitHub Pages
 ```
 

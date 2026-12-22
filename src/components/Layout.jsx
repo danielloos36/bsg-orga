@@ -6,6 +6,7 @@ import NotificationBell from './NotificationBell'
 import Logo from './Logo'
 import BandLinks from './BandLinks'
 import * as Icon from './Icons'
+import { refreshPush } from '../lib/push'
 
 const NAV = [
   { to: '/', label: 'Start', icon: Icon.Home, match: (p) => p === '/' },
@@ -22,6 +23,8 @@ export default function Layout({ children }) {
   const { pathname } = useLocation()
 
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  // Push-Anmeldung dieses Geräts dem eingeloggten Mitglied zuordnen
+  useEffect(() => { if (userId) refreshPush() }, [userId])
 
   const links = NAV.map(({ to, label, icon: I, match }) => (
     <NavLink key={to} to={to} className={() => 'nav-link' + (match(pathname) ? ' active' : '')}>

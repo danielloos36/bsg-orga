@@ -1306,3 +1306,41 @@ a.item:hover, .song-item:hover { text-decoration: none; border-color: var(--surf
   .quiet-row .quiet-selects { flex: 1; min-width: 0; }
   .quiet-row .quiet-selects select { width: auto; min-width: 0; flex: 1; }
 }
+
+/* ---------- Push & Dringlichkeit ---------- */
+.push-box { display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.push-box > .switch-row { border-bottom: 0; padding-top: 0; }
+.push-hint { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.push-devices { margin: 0; }
+.pref-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; }
+.pref-grid select { min-width: 0; width: 128px; }
+.pref-head { padding: 4px 0; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.7rem; }
+.pref-head > span:nth-child(2) { width: 128px; }
+.pref-head > span:nth-child(3) { width: 46px; text-align: center; }
+.pref-urgent .pref-label { color: var(--danger); }
+.only-urgent { align-self: flex-start; white-space: normal; text-align: left; height: auto; padding-top: 8px; padding-bottom: 8px; }
+.email-settings select:disabled { opacity: 0.5; }
+
+.chip.prio-medium.active { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
+.chip.prio-urgent.active { background: var(--danger); border-color: var(--danger); color: #fff; }
+.badge.prio-medium { background: var(--warn-soft); color: var(--warn); }
+.badge.prio-urgent { background: var(--danger); color: #fff; }
+.prio-banner {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.prio-banner.prio-urgent { background: var(--danger); color: #fff; animation: prio-pulse 1.6s ease-in-out infinite; }
+@keyframes prio-pulse { 50% { box-shadow: 0 0 0 6px var(--danger-soft); } }
+@media (prefers-reduced-motion: reduce) { .prio-banner.prio-urgent { animation: none; } }
+.event-item.prio-urgent { box-shadow: inset 4px 0 0 var(--danger); }
+.event-item.prio-medium { box-shadow: inset 4px 0 0 var(--warn); }
+.bell-item.event_urgent { box-shadow: inset 4px 0 0 var(--danger); }
+.bell-item.event_urgent.unread { background: var(--danger-soft); }
+.bell-item.event_medium { box-shadow: inset 4px 0 0 var(--warn); }
+.badge-gap { margin-left: 6px; }
+.prio-banner { margin-bottom: 12px; }
+.prio-link { display: block; margin-bottom: 0; text-decoration: none; }
+.prio-link:hover { text-decoration: none; filter: brightness(0.97); }

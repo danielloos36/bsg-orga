@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { supabase, save } from '../lib/supabase'
-import { EVENT_TYPES, dayKey, fmtTime } from '../lib/format'
+import { EVENT_TYPES, PRIORITY, dayKey, fmtTime } from '../lib/format'
 import { Field, Modal } from './ui'
 
 const timeOf = (iso) => fmtTime(iso)
@@ -15,6 +15,7 @@ export default function EventForm({ event, defaultDate, onClose, onSaved }) {
     end: event?.ends_at && !event.all_day ? timeOf(event.ends_at) : '',
     location: event?.location ?? '',
     description: event?.description ?? '',
+    priority: event?.priority ?? 'normal',
   })
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }))
 
@@ -35,6 +36,7 @@ export default function EventForm({ event, defaultDate, onClose, onSaved }) {
       all_day: allDay,
       location: form.location.trim(),
       description: form.description,
+      priority: form.type === 'deadline' ? 'normal' : form.priority,
     }
     setBusy(true)
     const query = event
@@ -62,6 +64,16 @@ export default function EventForm({ event, defaultDate, onClose, onSaved }) {
             ))}
           </div>
         </Field>
+        {form.type !== 'deadline' && (
+          <Field label="Zu-/Absage nötig?" hint={PRIORITY[form.priority].hint || 'Normal: ganz normale Benachrichtigung'}>
+            <div className="chip-row">
+              {Object.entries(PRIORITY).map(([v, p]) => (
+                <button type="button" key={v} className={`chip prio-${v}` + (form.priority === v ? ' active' : '')}
+                  onClick={() => setForm((f) => ({ ...f, priority: v }))}>{p.label}</button>
+              ))}
+            </div>
+          </Field>
+        )}
         <Field label="Datum">
           <input type="date" value={form.date} onChange={set('date')} required />
         </Field>

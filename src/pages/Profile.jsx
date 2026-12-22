@@ -5,6 +5,7 @@ import { Avatar, Field, PageHeader } from '../components/ui'
 import { Logout } from '../components/Icons'
 import { translateError } from './Login'
 import EmailSettings from '../components/EmailSettings'
+import { disablePush } from '../lib/push'
 
 export default function Profile() {
   const { me, user, userId, members, reloadMembers } = useAuth()
@@ -88,7 +89,7 @@ export default function Profile() {
         </section>
       )}
 
-      <button className="btn btn-danger-ghost" onClick={() => supabase.auth.signOut()}>
+      <button className="btn btn-danger-ghost" onClick={async () => { await disablePush().catch(() => {}); supabase.auth.signOut() }}>
         <Logout width={18} height={18} /> Abmelden
       </button>
     </div>

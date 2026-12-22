@@ -12,6 +12,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png', 'icon.svg'],
+      // Push-Benachrichtigungen (Anzeigen und Antippen), siehe public/push-sw.js
+      workbox: { importScripts: ['push-sw.js'] },
       manifest: {
         name: 'BSG Orga',
         short_name: 'BSG',

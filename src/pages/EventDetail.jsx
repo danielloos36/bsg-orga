@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase, save, unwrap } from '../lib/supabase'
 import { useAuth } from '../lib/auth'
 import { useQuery } from '../lib/hooks'
-import { EVENT_TYPES, RSVP, eventTime, fmtDate } from '../lib/format'
+import { EVENT_TYPES, PRIORITY, RSVP, eventTime, fmtDate } from '../lib/format'
 import EventForm from '../components/EventForm'
 import TaskForm from '../components/TaskForm'
 import TaskItem from '../components/TaskItem'
@@ -39,6 +39,7 @@ export default function EventDetail() {
 
   const responses = event.event_responses
   const mine = responses.find((r) => r.user_id === userId)?.status
+  const prio = event.priority && event.priority !== 'normal' && event.type !== 'deadline' && new Date(event.starts_at) > new Date() ? event.priority : null
 
   async function respond(status) {
     const others = responses.filter((r) => r.user_id !== userId)
@@ -85,6 +86,7 @@ export default function EventDetail() {
 
       <section className="card">
         <span className={`badge type-${event.type}`}>{EVENT_TYPES[event.type]}</span>
+        {prio && <span className={`badge prio-${prio} badge-gap`}>{PRIORITY[prio].short}</span>}
         <h1 className="detail-title">{event.title}</h1>
         <div className="event-facts">
           <div><Clock width={18} height={18} /> {fmtDate(event.starts_at)} · {eventTime(event)}</div>
@@ -103,6 +105,11 @@ export default function EventDetail() {
       {event.type !== 'deadline' && (
         <section className="card">
           <h2 className="section-title">Bist du dabei?</h2>
+          {prio && !mine && (
+            <div className={`prio-banner prio-${prio}`}>
+              {prio === 'urgent' ? '🚨🚨🚨 Bitte sofort zu- oder absagen!' : '⚠️⏰ Bitte bald zu- oder absagen.'}
+            </div>
+          )}
           <div className="rsvp-buttons">
             {Object.entries(RSVP).map(([s, label]) => (
               <button key={s} className={`btn rsvp-btn rsvp-${s}` + (mine === s ? ' active' : '')} onClick={() => respond(s)}>
