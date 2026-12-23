@@ -36,10 +36,20 @@ async function publicKey() {
   if (data) return data
   // Noch nie eingerichtet: die Supabase-Funktion legt die Schlüssel beim ersten Aufruf an
   const { data: res, error } = await supabase.functions.invoke('send-push', { body: { action: 'init' } })
-  if (error || !res?.public_key) {
-    throw new Error('Push ist noch nicht fertig eingerichtet (Supabase-Funktion „send-push“ fehlt oder antwortet nicht).')
+  if (res?.public_key) return res.public_key
+
+  // Möglichst genau sagen, woran es hängt
+  let detail = error?.message ?? 'keine Antwort'
+  const response = error?.context
+  if (response && typeof response.status === 'number') {
+    const text = await response.text().catch(() => '')
+    let msg = text
+    try { msg = JSON.parse(text).error ?? JSON.parse(text).message ?? text } catch { /* Text lassen */ }
+    detail = `${response.status}: ${String(msg).slice(0, 200)}`
+    if (response.status === 404) detail += ' – Funktion „send-push“ nicht gefunden (Name prüfen, deployed?)'
+    if (response.status === 401) detail += ' – bei der Funktion „Verify JWT“ ausschalten'
   }
-  return res.public_key
+  throw new Error(`Push ist noch nicht fertig eingerichtet (${detail}).`)
 }
 
 /** Aktuelle Anmeldung dieses Geräts (oder null) */

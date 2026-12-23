@@ -54,7 +54,7 @@ export default function EventForm({ event, defaultDate, onClose, onSaved }) {
     <Modal title={event ? 'Termin bearbeiten' : 'Neuer Termin'} onClose={onClose}>
       <form onSubmit={submit} className="form">
         <Field label="Titel">
-          <input value={form.title} onChange={set('title')} required autoFocus placeholder="z.B. Probe, Konzert im Club XY" />
+          <input value={form.title} onChange={set('title')} required autoFocus={!event} placeholder="z.B. Probe, Konzert im Club XY" />
         </Field>
         <Field label="Art">
           <div className="chip-row">

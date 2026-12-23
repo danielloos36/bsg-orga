@@ -101,7 +101,9 @@ export default function Tasks() {
       {tasks && (
         <div className="list">
           {filtered.length === 0
-            ? <Empty>{status === 'done' ? 'Noch nichts erledigt.' : 'Keine offenen Aufgaben. Stark!'}</Empty>
+            ? <Empty>{person !== 'all' || topic !== 'all' || project !== 'all'
+              ? 'Keine Aufgaben für diese Auswahl.'
+              : status === 'done' ? 'Noch nichts erledigt.' : status === 'all' ? 'Noch keine Aufgaben.' : 'Keine offenen Aufgaben. Stark!'}</Empty>
             : filtered.map((t) => <TaskItem key={t.id} task={t} topics={topicMap} projects={projectMap} onChange={update} />)}
         </div>
       )}

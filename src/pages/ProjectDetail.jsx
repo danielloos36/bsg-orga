@@ -8,7 +8,7 @@ import { useTopics } from '../lib/topics'
 import ProjectForm from '../components/ProjectForm'
 import TaskForm from '../components/TaskForm'
 import TaskItem from '../components/TaskItem'
-import RichText from '../components/RichText'
+import RichText, { toggleChecklistLine } from '../components/RichText'
 import { ErrorBox, Loading, Segmented } from '../components/ui'
 import { Back, Edit, Plus, Trash } from '../components/Icons'
 
@@ -43,6 +43,13 @@ export default function ProjectDetail() {
     if (!(await save(supabase.from('projects').update({ status }).eq('id', id)))) reload()
   }
 
+  /** Checklisten-Punkt in der Beschreibung abhaken */
+  async function toggleDescription(line) {
+    const description = toggleChecklistLine(project.description, line)
+    setData((p) => ({ ...p, description }))
+    if (!(await save(supabase.from('projects').update({ description }).eq('id', id)))) reload()
+  }
+
   async function remove() {
     const msg = tasks.length
       ? `„${project.name}“ löschen? Die ${tasks.length} Aufgaben bleiben erhalten, sie gehören dann nur zu keinem Projekt mehr.`
@@ -71,9 +78,13 @@ export default function ProjectDetail() {
           <span className="muted small">{prog.total ? `${prog.done} von ${prog.total} Aufgaben erledigt` : 'Noch keine Aufgaben'}</span>
         </div>
         {project.due_date && (
-          <p className="small">Fertig bis: {due ? <span className={'due ' + due.tone}>{due.label}</span> : fmtDate(project.due_date)}</p>
+          <p className="small">Fertig bis: <span className={'due ' + (due?.tone ?? '')}>{fmtDate(project.due_date)}{due?.tone === 'danger' ? ' · überfällig' : ''}</span></p>
         )}
-        {project.description && <div className="description"><RichText text={project.description} /></div>}
+        {project.description && (
+          <div className="description">
+            <RichText text={project.description} onToggle={toggleDescription} />
+          </div>
+        )}
       </section>
 
       <section className="card">

@@ -44,7 +44,7 @@ export default function NoteForm({ note, onClose, onSaved }) {
     <Modal title={note ? 'Notiz bearbeiten' : 'Neue Notiz'} onClose={onClose}>
       <form onSubmit={submit} className="form">
         <Field label="Titel">
-          <input value={form.title} onChange={set('title')} required autoFocus placeholder="z.B. Kontakt Tontechniker" />
+          <input value={form.title} onChange={set('title')} required autoFocus={!note} placeholder="z.B. Kontakt Tontechniker" />
         </Field>
         <Field label="Kategorie">
           <div className="chip-row">

@@ -104,7 +104,7 @@ export function TopicManager({ topics, onClose, onChanged }) {
               {Object.entries(TOPIC_COLORS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </select>
             <select value={t.default_assignee_id ?? ''} aria-label="Automatisch zuständig" onChange={(e) => patch(t, { default_assignee_id: e.target.value || null })}>
-              <option value="">Niemand automatisch</option>
+              <option value="">Niemand fest</option>
               {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
             <button className="icon-btn danger" onClick={() => remove(t)} aria-label={`${t.name} löschen`}><Trash width={16} height={16} /></button>

@@ -121,14 +121,20 @@ export default function EmailSettings() {
               {label}
               {hint && <span className="muted small">{hint}</span>}
             </span>
-            <select value={prefs.email_enabled ? prefs.modes[key] ?? 'instant' : 'off'} aria-label={`${label}: E-Mail`}
-              disabled={!prefs.email_enabled}
-              onChange={(e) => update({ modes: { ...prefs.modes, [key]: e.target.value } })}>
-              {MODES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select>
+            <label className="pref-ctl">
+              <span className="pref-ctl-name">E-Mail</span>
+              <select value={prefs.email_enabled ? prefs.modes[key] ?? 'instant' : 'off'} aria-label={`${label}: E-Mail`}
+                disabled={!prefs.email_enabled}
+                onChange={(e) => update({ modes: { ...prefs.modes, [key]: e.target.value } })}>
+                {MODES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+              </select>
+            </label>
             {hasPush && (
-              <input type="checkbox" className="switch" aria-label={`${label}: Push`} checked={pushOn(prefs, key)}
-                onChange={(e) => update({ push_modes: { ...prefs.push_modes, [key]: e.target.checked ? 'on' : 'off' } })} />
+              <label className="pref-ctl pref-ctl-push">
+                <span className="pref-ctl-name">Push</span>
+                <input type="checkbox" className="switch" aria-label={`${label}: Push`} checked={pushOn(prefs, key)}
+                  onChange={(e) => update({ push_modes: { ...prefs.push_modes, [key]: e.target.checked ? 'on' : 'off' } })} />
+              </label>
             )}
           </div>
         ))}

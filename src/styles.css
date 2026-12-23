@@ -1344,3 +1344,62 @@ a.item:hover, .song-item:hover { text-decoration: none; border-color: var(--surf
 .prio-banner { margin-bottom: 12px; }
 .prio-link { display: block; margin-bottom: 0; text-decoration: none; }
 .prio-link:hover { text-decoration: none; filter: brightness(0.97); }
+
+/* ---------- Korrekturen Darstellung (Handy) ---------- */
+/* Lange Etiketten (z.B. verknüpfter Termin) brechen um statt über den Rand zu ragen */
+.badge { max-width: 100%; white-space: normal; overflow-wrap: break-word; }
+/* Mitgliederliste: Status-Etikett bleibt einzeilig, der Name bricht um */
+.member > span:not(.badge):not(.avatar):not(.nudge-done) { flex: 1; min-width: 0; overflow-wrap: break-word; hyphens: auto; }
+.member > .ml-auto { margin-left: 0; }
+.member .badge, .member .nudge-btn, .member .nudge-done { flex-shrink: 0; white-space: nowrap; }
+/* Segment-Umschalter füllen die Breite gleichmäßig, wenn sie volle Breite haben */
+.segmented button { flex: 1 1 auto; }
+/* Kommentar-Kopf: Name darf umbrechen, Zeit und Aktionen bleiben zusammen */
+/* Kommentar-Kopf: Name, darunter Zeit; Aktionen rechts daneben */
+.comment-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'name actions' 'time actions'; column-gap: 8px; row-gap: 0; align-items: center; }
+.comment-head > strong { grid-area: name; min-width: 0; overflow-wrap: anywhere; line-height: 1.25; }
+.comment-head > .muted { grid-area: time; font-size: 0.78rem; }
+.comment-head > .comment-actions { grid-area: actions; margin-left: 0; align-self: start; }
+.section-head { gap: 10px; }
+.section-head .section-title { min-width: 0; }
+.section-head > .btn { flex-shrink: 0; }
+.project-head .project-progress { margin-top: 12px; }
+.project-head > .small { margin: 10px 0 0; }
+/* Themen verwalten: Felder bleiben im Fenster */
+.topic-row > * { min-width: 0; }
+.topic-row select { width: 100%; }
+.topic-row > .icon-btn { width: 40px; }
+@media (max-width: 560px) {
+  .topic-row { padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  .topic-list > .topic-row:last-child { border-bottom: 0; }
+}
+/* Setlist: Pfeile am Handy kompakter, damit der Titel Platz hat */
+.setlist-row .item-body { min-width: 0; flex: 1; }
+@media (max-width: 480px) {
+  .setlist-row { gap: 8px; padding-left: 10px; }
+  .setlist-num { width: 18px; }
+  .setlist-actions .icon-btn { width: 32px; height: 32px; }
+}
+/* Benachrichtigungs-Einstellungen: Spalten am Desktop, am Handy Steuerelemente unter dem Text */
+.pref-grid { grid-template-columns: minmax(0, 1fr) 140px 52px; align-items: center; column-gap: 12px; }
+.pref-grid .pref-ctl { display: flex; align-items: center; gap: 8px; }
+.pref-grid .pref-ctl select { width: 100%; min-width: 0; }
+.pref-ctl-push { justify-content: center; }
+.pref-ctl-name { display: none; }
+.pref-head > span:nth-child(2), .pref-head > span:nth-child(3) { width: auto; }
+.pref-head > span:nth-child(3) { text-align: center; }
+@media (max-width: 560px) {
+  .pref-row.pref-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; row-gap: 8px; align-items: center; }
+  .pref-grid .pref-label { grid-column: 1 / -1; }
+  .pref-head { display: none !important; }
+  .pref-ctl-name { display: inline; font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+  .pref-grid .pref-ctl:not(.pref-ctl-push) select { flex: 1; }
+}
+.pref-grid { grid-template-columns: minmax(0, 1fr) 175px 52px; }
+.props dd select { max-width: 340px; }
+/* Zu-/Absage-Knöpfe passen auch auf sehr schmale Handys */
+.rsvp-btn { min-width: 0; }
+@media (max-width: 360px) {
+  .rsvp-buttons { gap: 6px; }
+  .rsvp-btn { padding: 0 4px; font-size: 0.86rem; }
+}

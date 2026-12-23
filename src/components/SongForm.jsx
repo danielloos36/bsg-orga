@@ -55,7 +55,7 @@ export default function SongForm({ song, onClose, onSaved }) {
     <Modal title={song ? 'Song bearbeiten' : 'Neuer Song'} onClose={onClose}>
       <form onSubmit={submit} className="form">
         <Field label="Titel">
-          <input value={form.title} onChange={set('title')} required autoFocus />
+          <input value={form.title} onChange={set('title')} required autoFocus={!song} />
         </Field>
         <Field label="Original-Interpret" hint="Nur bei Covern">
           <input value={form.artist} onChange={set('artist')} />

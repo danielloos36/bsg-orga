@@ -81,7 +81,7 @@ export default function TaskForm({ task, defaultAssignee = '', defaults = {}, on
     <Modal title={task ? 'Aufgabe bearbeiten' : 'Neue Aufgabe'} onClose={onClose}>
       <form onSubmit={submit} className="form">
         <Field label="Was ist zu tun?">
-          <input value={form.title} onChange={set('title')} required autoFocus placeholder="z.B. Proberaum für Samstag buchen" />
+          <input value={form.title} onChange={set('title')} required autoFocus={!task} placeholder="z.B. Proberaum für Samstag buchen" />
         </Field>
         <Field label="Details">
           <textarea value={form.description} onChange={set('description')} rows={4} placeholder="Optional" />

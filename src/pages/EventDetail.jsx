@@ -9,7 +9,7 @@ import TaskForm from '../components/TaskForm'
 import TaskItem from '../components/TaskItem'
 import Attachments from '../components/Attachments'
 import CommentThread from '../components/CommentThread'
-import RichText, { findMentions } from '../components/RichText'
+import RichText, { findMentions, toggleChecklistLine } from '../components/RichText'
 import NudgeButton from '../components/NudgeButton'
 import { removeFilesOf } from '../lib/attachments'
 import { Avatar, ErrorBox, Loading } from '../components/ui'
@@ -51,6 +51,13 @@ export default function EventDetail() {
       await save(supabase.from('event_responses').upsert({ event_id: id, user_id: userId, status }))
     }
     reload()
+  }
+
+  /** Checklisten-Punkt in den Infos abhaken */
+  async function toggleDescription(line) {
+    const description = toggleChecklistLine(event.description, line)
+    setData((e) => ({ ...e, description }))
+    if (!(await save(supabase.from('events').update({ description }).eq('id', id)))) reload()
   }
 
   async function remove() {
@@ -99,7 +106,11 @@ export default function EventDetail() {
             </div>
           )}
         </div>
-        {event.description && <div className="description"><RichText text={event.description} /></div>}
+        {event.description && (
+          <div className="description">
+            <RichText text={event.description} onToggle={toggleDescription} />
+          </div>
+        )}
       </section>
 
       {event.type !== 'deadline' && (

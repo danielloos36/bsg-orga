@@ -136,6 +136,9 @@ export function SetlistForm({ setlist, onClose, onSaved }) {
     unwrap(await supabase.from('events').select('id, title, starts_at')
       .in('type', ['gig', 'rehearsal']).gte('starts_at', new Date(Date.now() - 30 * 86400000).toISOString())
       .order('starts_at')))
+  // Ein älterer, schon verknüpfter Termin muss auswählbar bleiben, sonst ginge die Verknüpfung beim Speichern verloren
+  const current = setlist?.events
+  const eventOptions = current && events && !events.some((ev) => ev.id === current.id) ? [current, ...events] : events ?? []
 
   async function submit(e) {
     e.preventDefault()
@@ -154,12 +157,12 @@ export function SetlistForm({ setlist, onClose, onSaved }) {
     <Modal title={setlist ? 'Setlist bearbeiten' : 'Neue Setlist'} onClose={onClose}>
       <form onSubmit={submit} className="form">
         <Field label="Name">
-          <input value={name} onChange={(e) => setName(e.target.value)} required autoFocus placeholder="z.B. Sommerfest 2027" />
+          <input value={name} onChange={(e) => setName(e.target.value)} required autoFocus={!setlist} placeholder="z.B. Sommerfest 2027" />
         </Field>
         <Field label="Für Termin" hint="Optional">
           <select value={eventId} onChange={(e) => setEventId(e.target.value)}>
             <option value="">Kein Termin</option>
-            {(events ?? []).map((ev) => <option key={ev.id} value={ev.id}>{fmtDate(ev.starts_at)} – {ev.title}</option>)}
+            {eventOptions.map((ev) => <option key={ev.id} value={ev.id}>{fmtDate(ev.starts_at)} – {ev.title}</option>)}
           </select>
         </Field>
         <div className="form-actions">

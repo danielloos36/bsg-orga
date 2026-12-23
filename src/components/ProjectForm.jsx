@@ -34,7 +34,7 @@ export default function ProjectForm({ project, onClose, onSaved }) {
     <Modal title={project ? 'Projekt bearbeiten' : 'Neues Projekt'} onClose={onClose}>
       <form onSubmit={submit} className="form">
         <Field label="Name">
-          <input value={form.name} onChange={set('name')} required autoFocus placeholder="z.B. Session mit Moritz, Album, Tour 2027" />
+          <input value={form.name} onChange={set('name')} required autoFocus={!project} placeholder="z.B. Session mit Moritz, Album, Tour 2027" />
         </Field>
         <Field label="Worum geht's?" hint="Optional. Ziel, Ansprechpartner, wichtige Infos">
           <textarea value={form.description} onChange={set('description')} rows={4} />

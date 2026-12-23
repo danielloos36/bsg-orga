@@ -39,6 +39,15 @@ export function findMentions(text, members) {
   return [...ids]
 }
 
+/** Hakt in einem Text den Checklisten-Punkt in Zeile `line` ab bzw. wieder an (für Beschreibungen). */
+export function toggleChecklistLine(text, line) {
+  const lines = text.split('\n')
+  const l = lines[line] ?? ''
+  if (/^\s*[-*] \[ \]/.test(l)) lines[line] = l.replace('[ ]', '[x]')
+  else if (/^\s*[-*] \[[xX]\]/.test(l)) lines[line] = l.replace(/\[[xX]\]/, '[ ]')
+  return lines.join('\n')
+}
+
 /** Schließendes Zeichen finden: davor kein Leerzeichen, bei * nicht Teil von ** */
 function findClose(text, mark, from) {
   let i = text.indexOf(mark, from)

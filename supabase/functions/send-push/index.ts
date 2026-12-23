@@ -10,7 +10,16 @@ import webpush from 'npm:web-push@3.6.7'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
-const admin = createClient(SUPABASE_URL, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+// Neuer geheimer Schlüssel (sb_secret_…), sonst der alte service_role-Schlüssel
+function adminKey(): string {
+  try {
+    const keys = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}')
+    const key = keys.default ?? Object.values(keys)[0]
+    if (typeof key === 'string' && key) return key
+  } catch { /* alter Weg */ }
+  return Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+}
+const admin = createClient(SUPABASE_URL, adminKey(), {
   auth: { persistSession: false },
 })
 

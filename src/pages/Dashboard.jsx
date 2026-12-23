@@ -17,19 +17,23 @@ export default function Dashboard() {
   const [creating, setCreating] = useState(false)
 
   const { data, error, reload, setData } = useQuery(async () => {
-    const [mine, delegated, events, urgent] = await Promise.all([
+    const [mine, delegated, events, upcoming] = await Promise.all([
       supabase.from('tasks').select('*, task_comments(count)').eq('assignee_id', userId).neq('status', 'done'),
       supabase.from('tasks').select('*, task_comments(count)').eq('created_by', userId).neq('assignee_id', userId).neq('status', 'done'),
       supabase.from('events').select('*, event_responses(user_id, status)')
         .gte('starts_at', startOfToday().toISOString()).order('starts_at').limit(4),
-      supabase.from('events').select('id, title, starts_at, priority, event_responses(user_id)')
-        .neq('priority', 'normal').neq('type', 'deadline').gte('starts_at', new Date().toISOString()).order('starts_at'),
+      // Alle kommenden Termine, auf die ich noch antworten muss
+      supabase.from('events').select('*, event_responses(user_id)')
+        .neq('type', 'deadline').gte('starts_at', new Date().toISOString()).order('starts_at'),
     ])
-    // Dringende Anfragen, auf die ich noch nicht geantwortet habe (🚨 zuerst)
-    const open = (urgent.error ? [] : urgent.data)
-      .filter((e) => !e.event_responses.some((r) => r.user_id === userId))
+    const unanswered = unwrap(upcoming).filter((e) => !e.event_responses.some((r) => r.user_id === userId))
+    // Dringende Anfragen (🚨 zuerst)
+    const urgent = unanswered.filter((e) => e.priority && e.priority !== 'normal')
       .sort((a, b) => (a.priority === b.priority ? 0 : a.priority === 'urgent' ? -1 : 1))
-    return { mine: unwrap(mine).sort(byDue), delegated: unwrap(delegated).sort(byDue), events: unwrap(events), urgent: open }
+    return {
+      mine: unwrap(mine).sort(byDue), delegated: unwrap(delegated).sort(byDue), events: unwrap(events),
+      urgent, unanswered: unanswered.length,
+    }
   }, [userId])
 
   const updateTask = (list) => (t) =>
@@ -39,7 +43,7 @@ export default function Dashboard() {
   const greeting = hour < 11 ? 'Guten Morgen' : hour < 18 ? 'Hi' : 'Guten Abend'
   const overdue = data?.mine.filter((t) => t.due_date && t.due_date < todayKey()).length ?? 0
   const openCount = data?.mine.filter((t) => t.status !== 'done').length ?? 0
-  const missingRsvp = data?.events.filter((e) => e.type !== 'deadline' && !e.event_responses.some((r) => r.user_id === userId)).length ?? 0
+  const missingRsvp = data?.unanswered ?? 0
 
   return (
     <div className="stack">

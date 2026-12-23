@@ -6,7 +6,7 @@ import { useQuery } from '../lib/hooks'
 import { TASK_STATUS, dueInfo, fmtDate } from '../lib/format'
 import TaskForm from '../components/TaskForm'
 import { ErrorBox, Loading, Segmented } from '../components/ui'
-import RichText from '../components/RichText'
+import RichText, { toggleChecklistLine } from '../components/RichText'
 import { TopicBadge } from '../components/Topics'
 import NudgeButton from '../components/NudgeButton'
 import { useTopics } from '../lib/topics'
@@ -105,7 +105,11 @@ export default function TaskDetail() {
           <dd className="muted">von {memberName(task.created_by)} · {fmtDate(task.created_at)}</dd>
         </dl>
 
-        {task.description && <div className="description"><RichText text={task.description} /></div>}
+        {task.description && (
+          <div className="description">
+            <RichText text={task.description} onToggle={(line) => patch({ description: toggleChecklistLine(task.description, line) })} />
+          </div>
+        )}
       </section>
 
       <Attachments kind="task" parentId={id} />

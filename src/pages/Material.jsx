@@ -200,8 +200,16 @@ function FileList({ files, folders, reload, showFolder, emptyText }) {
     if (kind === 'image') return setViewing(f)
     if (kind === 'audio') return setPlaying((p) => (p === f.id ? null : f.id))
     if (kind === 'pdf' || kind === 'video') {
-      const u = (await materialUrls([f.path]))[f.path]
-      if (u) window.open(u, '_blank', 'noopener')
+      // Fenster sofort öffnen: Nach dem Warten auf den Link blockieren Handy-Browser das Pop-up sonst
+      const win = window.open('', '_blank')
+      try {
+        const u = (await materialUrls([f.path]))[f.path]
+        if (!u) throw new Error('Kein Link')
+        if (win) { win.opener = null; win.location.href = u } else window.location.href = u
+      } catch {
+        win?.close()
+        alert('Die Datei konnte nicht geöffnet werden.')
+      }
       return
     }
     window.location.href = await downloadUrl(f)
